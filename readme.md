@@ -63,10 +63,6 @@ Pastikan perangkat lunak berikut sudah terpasang di komputer Anda sebelum menjal
    ```
    *(Catatan: Jika folder frontend dan backend terpisah, buka dua terminal berbeda dan jalankan perintah server pada masing-masing direktori).*
 
-## Kontribusi
-
-Saran, laporan *bug*, maupun kontribusi pengembangan sangat terbuka. Silakan buat *Issue* baru di repositori ini untuk mendiskusikan perubahan yang diinginkan.
-
 ---
 
-Dikembangkan oleh **[@wahyuadttt](https://github.com/wahyuadttt)**
+Dikembangkan oleh **Tim Capstone A26-CS014**
