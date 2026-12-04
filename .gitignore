@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Build output
+frontend/dist/
+
+# Environment (berisi password DB & JWT secret)
+.env
+.env.local
+*.env.local
+
+# Gambar hasil upload admin (data lokal); gambar contoh bawaan tetap di-commit
+backend/uploads/**/*
+!backend/uploads/.gitkeep
+!backend/uploads/images/
+!backend/uploads/images/american-mentai.jpg
+!backend/uploads/images/american-risol.jpg
+!backend/uploads/images/es-nutella.jpg
+!backend/uploads/images/kategori-keripik.jpg
+!backend/uploads/images/kategori-minuman.jpg
+!backend/uploads/images/kategori-risol.jpg
+!backend/uploads/images/keripik-mustofa-kulit.jpg
+!backend/uploads/images/keripik-mustofa-usus.jpg
+!backend/uploads/images/kita-indonesia-pasar-seni-tradisional.jpg
+!backend/uploads/images/lemongrass.jpg
+!backend/uploads/images/pojok-umkm.jpg
+
+# Log & OS
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
