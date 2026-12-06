@@ -38,7 +38,7 @@ export function ToastProvider({ children }) {
             <div key={t.id} className="pointer-events-auto flex w-full max-w-[380px] animate-toast items-center gap-2.5 rounded-xl bg-navy py-[11px] pr-2.5 pl-3.5 text-[12.5px] text-white shadow-pop">
               <Icon aria-hidden className={`shrink-0 text-[17px] ${ICON_COLOR[t.type]}`} />
               <span className="flex-1">{t.message}</span>
-              <button type="button" className="grid border-0 bg-transparent p-1 text-white/65" onClick={() => dismiss(t.id)} aria-label="Tutup notifikasi">
+              <button type="button" className="grid border-0 bg-transparent p-1 text-white/65" onClick={() => dismiss(t.id)} aria-label="Tutup">
                 <FiX />
               </button>
             </div>

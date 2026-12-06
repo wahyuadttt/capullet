@@ -62,11 +62,11 @@ export default function KelolaPenjualan() {
     <>
       <PageHeader
         crumbs={[{ label: 'Penjualan' }]}
-        title="Kelola Penjualan"
-        subtitle="Catat penjualan per produk – stok otomatis berkurang"
+        title="Penjualan"
+        subtitle="Stok berkurang otomatis saat dicatat"
         actions={
           <button type="button" className={btn('dark', 'md', 'h-9 rounded-[10px]')} onClick={() => setEditing({})}>
-            <FiPlus /> Catat Penjualan
+            <FiPlus /> Catat penjualan
           </button>
         }
       />
@@ -76,26 +76,26 @@ export default function KelolaPenjualan() {
       </div>
 
       <StatGrid>
-        <StatCard icon={LuBanknote} tone="navy" value={formatRupiah(stats.revenue)} label="Total Penjualan" />
+        <StatCard icon={LuBanknote} tone="navy" value={formatRupiah(stats.revenue)} label="Total" />
         <StatCard icon={FiShoppingBag} tone="sky" value={formatNumber(stats.count)} label="Transaksi" />
-        <StatCard icon={FiPackage} tone="blue" value={`${formatNumber(stats.items)} item`} label="Produk Terjual" />
-        <StatCard icon={FiGlobe} tone="amber" value={formatNumber(stats.fromWebsite)} label="Dari Pesanan Website" />
+        <StatCard icon={FiPackage} tone="blue" value={`${formatNumber(stats.items)} item`} label="Terjual" />
+        <StatCard icon={FiGlobe} tone="amber" value={formatNumber(stats.fromWebsite)} label="Dari pesanan online" />
       </StatGrid>
 
       {stats.count > 0 && (
         <div className={cn(cardPad, 'mb-4')}>
-          <CardTitle icon={FiTrendingUp} title="Trend Penjualan" subtitle="ribu Rp per hari" />
+          <CardTitle icon={FiTrendingUp} title="Tren penjualan" subtitle="ribu Rp/hari" />
           <BarChart data={stats.trend} label="Penjualan" height={150} compact />
         </div>
       )}
 
-      <SectionTitle title="Daftar Penjualan" />
+      <SectionTitle title="Riwayat penjualan" />
       <div className={adminTools}>
-        <SearchBox value={search} onChange={setSearch} placeholder="Cari produk, catatan, atau no. pesanan..." />
-        <select className={cn(selectCls, 'lg:w-[220px] lg:shrink-0')} value={source} onChange={(e) => setSource(e.target.value)} aria-label="Filter sumber">
-          <option value="">Semua sumber</option>
-          <option value="manual">Input manual</option>
-          <option value="order">Dari pesanan website</option>
+        <SearchBox value={search} onChange={setSearch} placeholder="Cari penjualan…" />
+        <select className={cn(selectCls, 'lg:w-[220px] lg:shrink-0')} value={source} onChange={(e) => setSource(e.target.value)} aria-label="Saring sumber">
+          <option value="">Semua</option>
+          <option value="manual">Dicatat manual</option>
+          <option value="order">Pesanan online</option>
         </select>
       </div>
 
@@ -104,7 +104,7 @@ export default function KelolaPenjualan() {
       ) : sales.error ? (
         <ErrorState error={sales.error} onRetry={sales.reload} />
       ) : sales.data.length === 0 ? (
-        <EmptyState icon={FiShoppingBag} title="Belum ada penjualan" text="Catat penjualan atau ubah filter periode." />
+        <EmptyState icon={FiShoppingBag} title="Belum ada penjualan" text="Catat penjualan atau ganti periode." />
       ) : (
         <div className={listGrid}>
           {sales.data.map((s) => (
@@ -135,7 +135,7 @@ export default function KelolaPenjualan() {
                   <FiEye /> Detail
                 </button>
                 <button type="button" className={itemBtn('soft')} onClick={() => setEditing(s)}>
-                  <FiEdit2 /> Edit
+                  <FiEdit2 /> Ubah
                 </button>
                 <button type="button" className={itemBtn('dangerSoft')} onClick={() => setDeleting(s)}>
                   <FiTrash2 /> Hapus
@@ -151,7 +151,7 @@ export default function KelolaPenjualan() {
           <DetailList
             rows={[
               ['Tanggal', formatDate(detail.date)],
-              ['Sumber', detail.orderCode ? `Pesanan website ${detail.orderCode}` : 'Input manual'],
+              ['Sumber', detail.orderCode ? `Pesanan online ${detail.orderCode}` : 'Dicatat manual'],
               ['Dicatat oleh', detail.adminName || '–'],
               ['Catatan', detail.note],
             ]}
@@ -171,9 +171,9 @@ export default function KelolaPenjualan() {
       )}
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Hapus penjualan?"
-        message={`Penjualan #${deleting?.id} (${formatRupiah(deleting?.total || 0)}) akan dihapus dan stok produknya dikembalikan.${deleting?.orderCode ? ` Pesanan ${deleting.orderCode} tidak lagi terhubung ke penjualan.` : ''}`}
-        confirmText="Ya, hapus"
+        title="Hapus penjualan ini?"
+        message={`Penjualan #${deleting?.id} (${formatRupiah(deleting?.total || 0)}) dihapus dan stoknya dikembalikan.${deleting?.orderCode ? ` Pesanan ${deleting.orderCode} tidak lagi terhubung ke penjualan.` : ''}`}
+        confirmText="Hapus"
         onConfirm={handleDelete}
         onClose={() => setDeleting(null)}
       />
@@ -220,10 +220,10 @@ function SaleForm({ sale, onClose, onSaved }) {
     e.preventDefault();
     const items = form.items.filter((it) => it.productId);
     const errs = {};
-    if (!form.date) errs.date = 'Tanggal wajib diisi';
-    if (!items.length) errs.items = 'Tambahkan minimal 1 produk';
+    if (!form.date) errs.date = 'Pilih tanggal';
+    if (!items.length) errs.items = 'Tambah minimal 1 produk';
     else if (items.some((it) => !(Number(it.qty) > 0))) errs.items = 'Jumlah minimal 1';
-    else if (items.some((it) => !(Number(it.price) >= 0) || it.price === '')) errs.items = 'Harga satuan wajib diisi';
+    else if (items.some((it) => !(Number(it.price) >= 0) || it.price === '')) errs.items = 'Isi harga satuan';
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setSaving(true);
@@ -245,7 +245,7 @@ function SaleForm({ sale, onClose, onSaved }) {
     <Modal
       open
       size="lg"
-      title={isEdit ? `Edit Penjualan #${sale.id}` : 'Catat Penjualan'}
+      title={isEdit ? `Ubah penjualan #${sale.id}` : 'Catat penjualan'}
       onClose={onClose}
       footer={
         <>
@@ -264,18 +264,18 @@ function SaleForm({ sale, onClose, onSaved }) {
       <form id="sale-form" onSubmit={submit} noValidate>
         {sale.orderCode && (
           <p className="mb-3 rounded-xl bg-sky-soft px-3 py-2 text-[11px] text-navy">
-            Penjualan ini berasal dari pesanan website <strong>{sale.orderCode}</strong>.
+            Dari pesanan online <strong>{sale.orderCode}</strong>.
           </p>
         )}
         <div className="grid gap-x-3 sm:grid-cols-[180px_1fr]">
-          <Field label="Tanggal Transaksi" error={errors.date} htmlFor="sf-date">
+          <Field label="Tanggal" error={errors.date} htmlFor="sf-date">
             <input className={inputCls} id="sf-date" type="date" value={form.date} max={toDateKey()} onChange={(e) => set('date', e.target.value)} />
           </Field>
           <Field label="Catatan" hint="Opsional, mis. Bazar Pojok UMKM" error={errors.note} htmlFor="sf-note">
             <input className={inputCls} id="sf-note" value={form.note} onChange={(e) => set('note', e.target.value)} />
           </Field>
         </div>
-        <Field label="Produk Terjual" error={errors.items}>
+        <Field label="Terjual" error={errors.items}>
           <div className="flex flex-col gap-2.5">
             <div className="hidden grid-cols-[1fr_70px_120px_36px] gap-2 text-[10px] font-semibold text-subtle sm:grid">
               <span>Produk</span>
@@ -293,7 +293,7 @@ function SaleForm({ sale, onClose, onSaved }) {
                     onChange={(e) => setItem(i, { productId: e.target.value, price: productMap[e.target.value]?.price ?? '' })}
                     aria-label="Produk"
                   >
-                    <option value="">— Pilih produk —</option>
+                    <option value="">Pilih produk</option>
                     {(products.data || []).map((x) => (
                       <option key={x.id} value={x.id}>
                         {x.name} · stok {x.stock}
@@ -315,7 +315,7 @@ function SaleForm({ sale, onClose, onSaved }) {
                     className="col-start-3 row-start-1 grid size-9 place-items-center rounded-full border-0 bg-transparent text-subtle hover:bg-danger-soft hover:text-danger disabled:opacity-40 sm:col-start-auto sm:row-start-auto"
                     onClick={() => set('items', form.items.filter((_, idx) => idx !== i))}
                     disabled={form.items.length === 1}
-                    aria-label="Hapus baris"
+                    aria-label="Hapus produk ini"
                   >
                     <FiTrash2 />
                   </button>

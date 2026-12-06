@@ -35,7 +35,7 @@ export default function AdminLayout() {
 
   const handleLogout = async () => {
     await logout();
-    toast.info('Anda telah keluar');
+    toast.info('Kamu sudah keluar');
     navigate('/admin/login', { replace: true });
   };
 
@@ -68,8 +68,8 @@ export default function AdminLayout() {
 
       <ConfirmDialog
         open={confirmLogout}
-        title="Keluar dari panel admin?"
-        message="Anda perlu login kembali untuk mengelola toko."
+        title="Keluar dari admin?"
+        message="Kamu perlu masuk lagi untuk mengelola toko."
         confirmText="Keluar"
         icon={FiLogOut}
         onConfirm={handleLogout}

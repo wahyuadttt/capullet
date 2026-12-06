@@ -27,15 +27,15 @@ export default function OrderSuccessPage() {
         <span className="grid size-16 place-items-center rounded-full bg-success-soft text-[30px] text-success">
           <FiCheck />
         </span>
-        <h1 className="text-lg font-extrabold">Pesanan berhasil dibuat!</h1>
+        <h1 className="text-lg font-extrabold">Pesanan dibuat!</h1>
         <p className="text-xs text-muted">
-          Nomor pesanan <strong className="text-navy">{code}</strong>.{' '}
+          No. pesanan <strong className="text-navy">{code}</strong>.{' '}
           {state?.opened
-            ? 'WhatsApp sudah dibuka di tab baru — tekan kirim agar admin menerima pesanan Anda.'
-            : 'Tekan tombol di bawah untuk mengirim pesanan ke WhatsApp admin.'}
+            ? 'Tekan Kirim di WhatsApp agar pesananmu diterima.'
+            : 'Ketuk tombol di bawah untuk kirim pesanan lewat WhatsApp.'}
         </p>
         <a href={waUrl} target="_blank" rel="noreferrer" className={btn('wa', 'lg', 'w-full')}>
-          <FiMessageCircle /> {state?.opened ? 'Buka WhatsApp lagi' : 'Kirim Pesanan ke WhatsApp'}
+          <FiMessageCircle /> {state?.opened ? 'Buka WhatsApp lagi' : 'Pesan via WhatsApp'}
         </a>
 
         {order && (
@@ -57,7 +57,7 @@ export default function OrderSuccessPage() {
           </div>
         )}
         <Link to="/produk" className={btn('ghost')}>
-          Kembali belanja
+          Belanja lagi
         </Link>
       </div>
     </Page>

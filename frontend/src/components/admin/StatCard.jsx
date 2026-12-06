@@ -16,7 +16,7 @@ export const StatCard = ({ label, value, hint, icon: Icon, tone = 'sky' }) => (
 
 export const StatGrid = ({ children }) => <div className="mb-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">{children}</div>;
 
-/** Judul seksi kecil di halaman admin ("Ringkasan", "Pesanan Terbaru"). */
+/** Judul seksi kecil di halaman admin ("Ringkasan", "Pesanan terbaru"). */
 export const SectionTitle = ({ title, action }) => (
   <div className="mt-1 mb-2.5 flex items-center justify-between gap-2.5">
     <h2 className="text-[15px] font-extrabold">{title}</h2>

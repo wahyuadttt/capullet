@@ -3,7 +3,7 @@ import { FiChevronRight, FiArrowLeft } from 'react-icons/fi';
 
 /** Breadcrumb "Admin > ..." */
 export const Breadcrumb = ({ items, root = { label: 'Admin', to: '/admin' } }) => (
-  <nav className="mb-1 flex flex-wrap items-center gap-1 text-[11px] text-subtle" aria-label="Breadcrumb">
+  <nav className="mb-1 flex flex-wrap items-center gap-1 text-[11px] text-subtle" aria-label="Jejak halaman">
     {[root, ...items].map((c, i, all) => (
       <span key={c.label} className="contents">
         {i > 0 && <FiChevronRight aria-hidden />}

@@ -10,7 +10,7 @@ import { chip, cn, inputCls, noScrollbar } from '../../utils/ui';
 export function ProtectedRoute({ children }) {
   const { isAuthenticated, checking } = useAuth();
   const location = useLocation();
-  if (checking) return <Loader text="Memeriksa sesi…" />;
+  if (checking) return <Loader text="Sebentar…" />;
   if (!isAuthenticated) return <Navigate to="/admin/login" replace state={{ from: location.pathname }} />;
   return children;
 }
@@ -57,9 +57,9 @@ export function DateRangeFilter({ value, onChange, allowEmpty = false }) {
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2 text-[11px] text-subtle sm:flex-nowrap">
-        <input className={cn(inputCls, 'min-w-0 flex-[1_1_130px] text-xs')} type="date" value={value.start} max={value.end || undefined} onChange={(e) => onChange({ ...value, start: e.target.value })} aria-label="Tanggal mulai" />
+        <input className={cn(inputCls, 'min-w-0 flex-[1_1_130px] text-xs')} type="date" value={value.start} max={value.end || undefined} onChange={(e) => onChange({ ...value, start: e.target.value })} aria-label="Dari tanggal" />
         <span className="hidden min-[421px]:inline">s.d.</span>
-        <input className={cn(inputCls, 'min-w-0 flex-[1_1_130px] text-xs')} type="date" value={value.end} min={value.start || undefined} onChange={(e) => onChange({ ...value, end: e.target.value })} aria-label="Tanggal akhir" />
+        <input className={cn(inputCls, 'min-w-0 flex-[1_1_130px] text-xs')} type="date" value={value.end} min={value.start || undefined} onChange={(e) => onChange({ ...value, end: e.target.value })} aria-label="Sampai tanggal" />
       </div>
     </div>
   );

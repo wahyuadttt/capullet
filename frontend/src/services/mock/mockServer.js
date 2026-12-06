@@ -68,7 +68,7 @@ const fail = (status, message, errors) => {
   throw new HttpError(status, message, errors);
 };
 const requireAdmin = (ctx) => {
-  if (!ctx.admin) fail(401, 'Sesi berakhir, silakan login kembali');
+  if (!ctx.admin) fail(401, 'Sesi habis. Masuk lagi, ya.');
 };
 const toNumber = (v) => (v === '' || v === null || v === undefined ? NaN : Number(v));
 const inRange = (iso, start, end) => {
@@ -114,11 +114,11 @@ const validateProduct = (db, body) => {
   if (!(toNumber(body.price) > 0)) errors.price = 'Harga harus lebih dari 0';
   if (!(toNumber(body.stock) >= 0)) errors.stock = 'Stok tidak boleh negatif';
   if (body.canFry && !(toNumber(body.fryPrice) >= 0)) errors.fryPrice = 'Harga tambahan goreng tidak valid';
-  if (Object.keys(errors).length) fail(422, 'Data produk belum valid', errors);
+  if (Object.keys(errors).length) fail(422, 'Ada isian yang belum benar', errors);
 };
 
 const buildOrderItems = (db, items, previous = []) => {
-  if (!Array.isArray(items) || !items.length) fail(422, 'Pesanan harus berisi minimal 1 produk');
+  if (!Array.isArray(items) || !items.length) fail(422, 'Tambah minimal 1 produk');
   const merged = {};
   items.forEach((it) => {
     const key = `${Number(it.productId)}-${it.fried ? 1 : 0}`;
@@ -128,7 +128,7 @@ const buildOrderItems = (db, items, previous = []) => {
   const result = Object.entries(merged).map(([key, qty]) => {
     const [id, friedFlag] = key.split('-');
     const product = db.products.find((p) => p.id === Number(id));
-    if (!product) fail(422, 'Produk tidak ditemukan');
+    if (!product) fail(422, 'Produk tidak ditemukan. Mungkin sudah dihapus.');
     if (qty < 1) fail(422, `Jumlah ${product.name} minimal 1`);
     const fried = friedFlag === '1' && product.canFry;
     const price = product.price + (fried ? product.fryPrice : 0);
@@ -138,7 +138,7 @@ const buildOrderItems = (db, items, previous = []) => {
   Object.entries(perProduct).forEach(([id, qty]) => {
     const product = db.products.find((p) => p.id === Number(id));
     const reserved = previous.filter((x) => x.productId === product.id).reduce((s, x) => s + x.qty, 0);
-    if (qty > product.stock + reserved) fail(422, `Stok ${product.name} tidak cukup (tersisa ${product.stock + reserved})`);
+    if (qty > product.stock + reserved) fail(422, `Stok ${product.name} tinggal ${product.stock + reserved}`);
   });
   return result;
 };
@@ -155,7 +155,7 @@ const validateCustomer = (body, { requireContact }) => {
     if (!isValidPhone(body.phone)) errors.phone = 'Nomor WhatsApp tidak valid';
   }
   if (body.deliveryMethod === 'kurir' && !body.address?.trim()) errors.address = 'Alamat wajib diisi untuk pengantaran';
-  if (Object.keys(errors).length) fail(422, 'Data pemesan belum lengkap', errors);
+  if (Object.keys(errors).length) fail(422, 'Lengkapi isian yang ditandai', errors);
 };
 
 // ---------- route handlers ----------
@@ -175,7 +175,7 @@ const route = (method, pattern, handler) => {
 route('POST', '/auth/login', (db, { body }) => {
   const login = String(body?.username || '').trim().toLowerCase();
   const admin = db.admins.find((a) => a.username.toLowerCase() === login || a.email.toLowerCase() === login);
-  if (!admin || admin.password !== body?.password) fail(401, 'Nama pengguna atau kata sandi salah');
+  if (!admin || admin.password !== body?.password) fail(401, 'Nama pengguna atau kata sandi belum cocok');
   const { password: _pw, ...user } = admin;
   return ok({ token: `mock-token-${admin.id}`, user }, 'Login berhasil');
 });
@@ -195,9 +195,9 @@ route('GET', '/categories', (db) =>
 route('POST', '/categories', (db, ctx) => {
   requireAdmin(ctx);
   const name = ctx.body?.name?.trim();
-  if (!name) fail(422, 'Nama kategori wajib diisi', { name: 'Nama kategori wajib diisi' });
+  if (!name) fail(422, 'Isi nama kategori', { name: 'Isi nama kategori' });
   if (db.categories.some((c) => c.name.toLowerCase() === name.toLowerCase()))
-    fail(422, 'Kategori sudah ada', { name: 'Nama kategori sudah dipakai' });
+    fail(422, 'Nama kategori ini sudah dipakai', { name: 'Nama kategori ini sudah dipakai' });
   const category = {
     id: nextId(db.categories),
     name,
@@ -212,11 +212,11 @@ route('POST', '/categories', (db, ctx) => {
 route('PUT', '/categories/:id', (db, ctx) => {
   requireAdmin(ctx);
   const category = db.categories.find((c) => c.id === Number(ctx.params.id));
-  if (!category) fail(404, 'Kategori tidak ditemukan');
+  if (!category) fail(404, 'Kategori tidak ditemukan. Mungkin sudah dihapus.');
   const name = ctx.body?.name?.trim();
-  if (!name) fail(422, 'Nama kategori wajib diisi', { name: 'Nama kategori wajib diisi' });
+  if (!name) fail(422, 'Isi nama kategori', { name: 'Isi nama kategori' });
   if (db.categories.some((c) => c.id !== category.id && c.name.toLowerCase() === name.toLowerCase()))
-    fail(422, 'Kategori sudah ada', { name: 'Nama kategori sudah dipakai' });
+    fail(422, 'Nama kategori ini sudah dipakai', { name: 'Nama kategori ini sudah dipakai' });
   Object.assign(category, { name, slug: slugify(name), description: ctx.body.description?.trim() || '', image: ctx.body.image ?? category.image });
   return ok(category, 'Kategori diperbarui');
 });
@@ -224,7 +224,7 @@ route('DELETE', '/categories/:id', (db, ctx) => {
   requireAdmin(ctx);
   const id = Number(ctx.params.id);
   const used = db.products.filter((p) => p.categoryId === id).length;
-  if (used) fail(409, `Kategori masih dipakai oleh ${used} produk. Pindahkan produknya terlebih dahulu.`);
+  if (used) fail(409, `Kategori masih berisi ${used} produk. Pindahkan dulu produknya.`);
   db.categories = db.categories.filter((c) => c.id !== id);
   return ok(null, 'Kategori dihapus');
 });
@@ -261,7 +261,7 @@ route('GET', '/products', (db, { query, admin }) => {
 });
 route('GET', '/products/:id', (db, { params, admin }) => {
   const product = db.products.find((p) => p.id === Number(params.id));
-  if (!product || (!product.isActive && !admin)) fail(404, 'Produk tidak ditemukan');
+  if (!product || (!product.isActive && !admin)) fail(404, 'Produk tidak ditemukan. Mungkin sudah dihapus.');
   return ok(enrichProduct(db, product));
 });
 route('POST', '/products', (db, ctx) => {
@@ -285,7 +285,7 @@ route('POST', '/products', (db, ctx) => {
 route('PUT', '/products/:id', (db, ctx) => {
   requireAdmin(ctx);
   const product = db.products.find((p) => p.id === Number(ctx.params.id));
-  if (!product) fail(404, 'Produk tidak ditemukan');
+  if (!product) fail(404, 'Produk tidak ditemukan. Mungkin sudah dihapus.');
   validateProduct(db, ctx.body);
   const b = ctx.body;
   Object.assign(product, {
@@ -302,7 +302,7 @@ route('PUT', '/products/:id', (db, ctx) => {
 route('DELETE', '/products/:id', (db, ctx) => {
   requireAdmin(ctx);
   const id = Number(ctx.params.id);
-  if (!db.products.some((p) => p.id === id)) fail(404, 'Produk tidak ditemukan');
+  if (!db.products.some((p) => p.id === id)) fail(404, 'Produk tidak ditemukan. Mungkin sudah dihapus.');
   db.products = db.products.filter((p) => p.id !== id);
   db.reviews = db.reviews.filter((r) => r.productId !== id);
   return ok(null, 'Produk dihapus');
@@ -318,13 +318,13 @@ route('GET', '/products/:id/reviews', (db, { params }) =>
 );
 route('POST', '/products/:id/reviews', (db, { params, body }) => {
   const product = db.products.find((p) => p.id === Number(params.id) && p.isActive);
-  if (!product) fail(404, 'Produk tidak ditemukan');
+  if (!product) fail(404, 'Produk tidak ditemukan. Mungkin sudah dihapus.');
   const errors = {};
   if (!body?.name?.trim()) errors.name = 'Nama wajib diisi';
   const rating = Number(body?.rating);
   if (!(rating >= 1 && rating <= 5)) errors.rating = 'Pilih rating 1–5 bintang';
   if (!body?.comment?.trim() || body.comment.trim().length < 5) errors.comment = 'Ulasan minimal 5 karakter';
-  if (Object.keys(errors).length) fail(422, 'Ulasan belum lengkap', errors);
+  if (Object.keys(errors).length) fail(422, 'Lengkapi isian yang ditandai', errors);
   const s = analyzeSentiment(body.comment);
   const review = {
     id: nextId(db.reviews),
@@ -415,7 +415,7 @@ route('GET', '/orders', (db, ctx) => {
 route('PUT', '/orders/:id', (db, ctx) => {
   requireAdmin(ctx);
   const order = db.orders.find((o) => o.id === Number(ctx.params.id));
-  if (!order) fail(404, 'Pesanan tidak ditemukan');
+  if (!order) fail(404, 'Pesanan tidak ditemukan. Mungkin sudah dihapus.');
   const b = ctx.body || {};
   validateCustomer(b, { requireContact: false });
   const wasActive = order.status !== 'dibatalkan';
@@ -441,9 +441,9 @@ route('PUT', '/orders/:id', (db, ctx) => {
 route('PATCH', '/orders/:id/status', (db, ctx) => {
   requireAdmin(ctx);
   const order = db.orders.find((o) => o.id === Number(ctx.params.id));
-  if (!order) fail(404, 'Pesanan tidak ditemukan');
+  if (!order) fail(404, 'Pesanan tidak ditemukan. Mungkin sudah dihapus.');
   const status = ctx.body?.status;
-  if (!['pending', 'diproses', 'dikirim', 'selesai', 'dibatalkan'].includes(status)) fail(422, 'Status tidak valid');
+  if (!['pending', 'diproses', 'dikirim', 'selesai', 'dibatalkan'].includes(status)) fail(422, 'Status ini tidak bisa dipilih');
   if (order.status !== 'dibatalkan' && status === 'dibatalkan') adjustStock(db, order.items, +1);
   if (order.status === 'dibatalkan' && status !== 'dibatalkan') {
     buildOrderItems(db, order.items); // cek stok cukup
@@ -456,7 +456,7 @@ route('PATCH', '/orders/:id/status', (db, ctx) => {
 route('DELETE', '/orders/:id', (db, ctx) => {
   requireAdmin(ctx);
   const order = db.orders.find((o) => o.id === Number(ctx.params.id));
-  if (!order) fail(404, 'Pesanan tidak ditemukan');
+  if (!order) fail(404, 'Pesanan tidak ditemukan. Mungkin sudah dihapus.');
   if (order.status !== 'dibatalkan' && order.status !== 'selesai') adjustStock(db, order.items, +1);
   db.orders = db.orders.filter((o) => o.id !== order.id);
   return ok(null, 'Penjualan dihapus');
@@ -470,7 +470,7 @@ const validatePurchase = (body) => {
   if (!(toNumber(body?.qty) > 0)) errors.qty = 'Jumlah harus lebih dari 0';
   if (!body?.unit) errors.unit = 'Pilih satuan';
   if (!(toNumber(body?.unitPrice) >= 0)) errors.unitPrice = 'Harga satuan tidak valid';
-  if (Object.keys(errors).length) fail(422, 'Data belanja belum valid', errors);
+  if (Object.keys(errors).length) fail(422, 'Ada isian yang belum benar', errors);
 };
 const purchaseFields = (b) => ({
   date: b.date,
@@ -502,7 +502,7 @@ route('POST', '/purchases', (db, ctx) => {
 route('PUT', '/purchases/:id', (db, ctx) => {
   requireAdmin(ctx);
   const purchase = db.purchases.find((p) => p.id === Number(ctx.params.id));
-  if (!purchase) fail(404, 'Data belanja tidak ditemukan');
+  if (!purchase) fail(404, 'Belanja tidak ditemukan. Mungkin sudah dihapus.');
   validatePurchase(ctx.body);
   Object.assign(purchase, purchaseFields(ctx.body));
   return ok(purchase, 'Data belanja diperbarui');
@@ -644,7 +644,7 @@ const validateActivity = (b) => {
   if (!b.title?.trim()) errors.title = 'Judul kegiatan wajib diisi';
   if (!b.date) errors.date = 'Tanggal wajib diisi';
   if (!b.description || b.description.trim().length < 10) errors.description = 'Deskripsi minimal 10 karakter';
-  if (Object.keys(errors).length) fail(422, 'Data kegiatan tidak valid', errors);
+  if (Object.keys(errors).length) fail(422, 'Ada isian yang belum benar', errors);
 };
 const activityFields = (b) => ({
   title: b.title.trim(),
@@ -665,7 +665,7 @@ route('POST', '/activities', (db, ctx) => {
 route('PUT', '/activities/:id', (db, ctx) => {
   requireAdmin(ctx);
   const activity = db.activities.find((a) => a.id === Number(ctx.params.id));
-  if (!activity) fail(404, 'Kegiatan tidak ditemukan');
+  if (!activity) fail(404, 'Kegiatan tidak ditemukan. Mungkin sudah dihapus.');
   validateActivity(ctx.body);
   Object.assign(activity, activityFields(ctx.body));
   return ok(activity, 'Kegiatan diperbarui');
@@ -673,7 +673,7 @@ route('PUT', '/activities/:id', (db, ctx) => {
 route('DELETE', '/activities/:id', (db, ctx) => {
   requireAdmin(ctx);
   const idx = db.activities.findIndex((a) => a.id === Number(ctx.params.id));
-  if (idx < 0) fail(404, 'Kegiatan tidak ditemukan');
+  if (idx < 0) fail(404, 'Kegiatan tidak ditemukan. Mungkin sudah dihapus.');
   db.activities.splice(idx, 1);
   return ok(null, 'Kegiatan dihapus');
 });
@@ -726,7 +726,7 @@ export async function mockRequest(method, url, body, token) {
       }
       console.error('[mock api]', err);
       memoryDb = null;
-      return { status: 500, body: { success: false, message: 'Terjadi kesalahan pada server' } };
+      return { status: 500, body: { success: false, message: 'Ada gangguan. Coba lagi sebentar lagi.' } };
     }
   }
   return { status: 404, body: { success: false, message: `Endpoint ${method} ${path} tidak ditemukan` } };

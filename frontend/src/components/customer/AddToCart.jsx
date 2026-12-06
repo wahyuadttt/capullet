@@ -32,9 +32,9 @@ export function FryOptions({ product, value, onChange }) {
 /**
  * Tombol tambah ke keranjang. Produk yang bisa digoreng (risol) menampilkan pilihan
  * Frozen / Digoreng terlebih dahulu.
- * variant: 'icon' (tombol + bulat di kartu produk) | 'button' (tombol teks "Beli")
+ * variant: 'icon' (tombol + bulat di kartu produk) | 'button' (tombol teks "Tambah")
  */
-export default function AddToCart({ product, variant = 'icon', label = 'Beli', className = '' }) {
+export default function AddToCart({ product, variant = 'icon', label = 'Tambah', className = '' }) {
   const { addItem, qtyOf } = useCart();
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -80,7 +80,7 @@ export default function AddToCart({ product, variant = 'icon', label = 'Beli', c
             </button>
           }
         >
-          <p className="mb-3 text-xs text-muted">Mau dikirim frozen atau sudah digoreng?</p>
+          <p className="mb-3 text-xs text-muted">Frozen atau sudah digoreng?</p>
           <FryOptions product={product} value={fried} onChange={setFried} />
         </Modal>
       </span>

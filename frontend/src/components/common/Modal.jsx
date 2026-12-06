@@ -59,7 +59,7 @@ export function Modal({ open, title, onClose, children, footer, size = 'md' }) {
 }
 
 /** Dialog konfirmasi bergaya SweetAlert (sesuai desain Figma). */
-export function ConfirmDialog({ open, title = 'Konfirmasi', message, confirmText = 'Hapus', onConfirm, onClose, danger = true, icon }) {
+export function ConfirmDialog({ open, title = 'Ya, lanjutkan', message, confirmText = 'Hapus', onConfirm, onClose, danger = true, icon }) {
   const [busy, setBusy] = useState(false);
   const panelRef = useRef(null);
   useEffect(() => {

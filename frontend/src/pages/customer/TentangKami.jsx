@@ -8,8 +8,8 @@ import processImg from '../../assets/proses-produksi.jpg';
 
 const WHY = [
   { icon: FiShield, title: 'Higienis', text: 'Produksi bersih' },
-  { icon: FiCheckCircle, title: 'QC Ketat', text: 'Kualitas terjaga' },
-  { icon: FiPackage, title: 'Kirim Rapi', text: 'Tiba terbaik' },
+  { icon: FiCheckCircle, title: 'Kualitas terjaga', text: 'Dicek ketat' },
+  { icon: FiPackage, title: 'Kemasan rapi', text: 'Tiba aman' },
 ];
 const prose = 'text-xs leading-[19px] text-muted lg:text-[15px] lg:leading-[25px]';
 const paragraphs = (text = '') => text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
@@ -25,8 +25,8 @@ export default function TentangKami() {
       <div className="relative flex h-[150px] flex-col justify-end overflow-hidden rounded-[18px] p-4 text-white lg:h-[280px] lg:rounded-3xl lg:p-8">
         <img src={productImg} alt="" className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-linear-to-t from-black/65 to-black/10" />
-        <h1 className="relative text-xl font-extrabold text-white lg:text-4xl">Tentang Kami</h1>
-        <p className="relative text-[11.5px] text-[#e6edf3] lg:text-[15px]">Perjalanan kami dalam menghadirkan rasa yang tak terlupakan</p>
+        <h1 className="relative text-xl font-extrabold text-white lg:text-4xl">Tentang kami</h1>
+        <p className="relative text-[11.5px] text-[#e6edf3] lg:text-[15px]">Cerita di balik rasa Capullet</p>
       </div>
 
       <Section className="lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-8">

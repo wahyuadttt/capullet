@@ -38,7 +38,7 @@ export default function UlasanSentimen() {
   const toggleActive = async (r) => {
     try {
       await reviewApi.setActive(r.id, !r.isActive);
-      toast.success(r.isActive ? 'Ulasan disembunyikan dari website' : 'Ulasan ditampilkan kembali');
+      toast.success(r.isActive ? 'Ulasan disembunyikan' : 'Ulasan ditampilkan lagi');
       reviews.reload();
     } catch (err) {
       toast.error(err.message);
@@ -74,11 +74,11 @@ export default function UlasanSentimen() {
     <>
       <PageHeader
         crumbs={[{ label: 'Ulasan' }]}
-        title="Ulasan & Sentimen"
-        subtitle="Pantau kepuasan pelanggan dari ulasan yang masuk"
+        title="Ulasan"
+        subtitle="Pantau kepuasan pembeli"
         actions={
           <button type="button" className={btn('dark', 'md', 'h-9 rounded-[10px]')} onClick={analyze} disabled={analyzing}>
-            <FiCpu /> {analyzing ? 'Menganalisis…' : 'Analisis'}
+            <FiCpu /> {analyzing ? 'Menganalisis…' : 'Analisis ulasan'}
           </button>
         }
       />
@@ -86,13 +86,13 @@ export default function UlasanSentimen() {
       {summary && (
         <>
           <StatGrid>
-            <StatCard icon={FiStar} tone="amber" label="Rata-rata rating" value={summary.avgRating ? `${summary.avgRating} / 5` : '–'} hint={`${summary.total} ulasan`} />
+            <StatCard icon={FiStar} tone="amber" label="Rating rata²" value={summary.avgRating ? `${summary.avgRating}/5` : '–'} hint={`${summary.total} ulasan`} />
             <StatCard icon={FiSmile} tone="green" label="Positif" value={summary.positif} hint={pct(summary.positif)} />
             <StatCard icon={FiMeh} tone="soft" label="Belum dianalisis" value={summary.belum} hint={pct(summary.belum)} />
             <StatCard icon={FiFrown} tone="red" label="Negatif" value={summary.negatif} hint={pct(summary.negatif)} />
           </StatGrid>
           <div className={cardPad}>
-            <CardTitle icon={FiPieChart} title="Proporsi sentimen" />
+            <CardTitle icon={FiPieChart} title="Positif vs negatif" />
             <StatusBreakdown
               ariaLabel="Proporsi sentimen ulasan"
               format={pct}
@@ -107,20 +107,20 @@ export default function UlasanSentimen() {
       )}
 
       <div className="mt-4">
-        <SectionTitle title="Daftar Ulasan" />
+        <SectionTitle title="Semua ulasan" />
       </div>
       <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-center">
         <div className="lg:w-[360px] lg:shrink-0">
-          <SearchBox value={search} onChange={setSearch} placeholder="Cari nama atau isi ulasan..." />
+          <SearchBox value={search} onChange={setSearch} placeholder="Cari ulasan…" />
         </div>
         <div className="grid flex-1 grid-cols-2 gap-2 lg:grid-cols-4">
-          <select className={selectCls} value={sentiment} onChange={(e) => setSentiment(e.target.value)} aria-label="Filter sentimen">
-            <option value="">Semua sentimen</option>
+          <select className={selectCls} value={sentiment} onChange={(e) => setSentiment(e.target.value)} aria-label="Saring sentimen">
+            <option value="">Semua</option>
             <option value="positif">Positif</option>
             <option value="negatif">Negatif</option>
             <option value="belum">Belum dianalisis</option>
           </select>
-          <select className={selectCls} value={rating} onChange={(e) => setRating(e.target.value)} aria-label="Filter rating">
+          <select className={selectCls} value={rating} onChange={(e) => setRating(e.target.value)} aria-label="Saring rating">
             <option value="">Semua rating</option>
             {[5, 4, 3, 2, 1].map((r) => (
               <option key={r} value={r}>
@@ -128,12 +128,12 @@ export default function UlasanSentimen() {
               </option>
             ))}
           </select>
-          <select className={selectCls} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter tampil">
-            <option value="">Tampil & tersembunyi</option>
-            <option value="active">Tampil di website</option>
+          <select className={selectCls} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Saring tampilan">
+            <option value="">Semua</option>
+            <option value="active">Ditampilkan</option>
             <option value="hidden">Disembunyikan</option>
           </select>
-          <select className={selectCls} value={productId} onChange={(e) => setProductId(e.target.value)} aria-label="Filter produk">
+          <select className={selectCls} value={productId} onChange={(e) => setProductId(e.target.value)} aria-label="Saring produk">
             <option value="">Semua produk</option>
             {(products.data || []).map((p) => (
               <option key={p.id} value={p.id}>
@@ -150,9 +150,9 @@ export default function UlasanSentimen() {
           error={reviews.error}
           onRetry={reviews.reload}
           rows={reviews.data?.reviews}
-          empty={<EmptyState icon={FiMessageSquare} title="Tidak ada ulasan" text="Belum ada ulasan yang cocok dengan filter." />}
+          empty={<EmptyState icon={FiMessageSquare} title="Tidak ada ulasan" text="Coba ganti pilihan saringan." />}
           columns={[
-            { key: 'name', label: 'Pelanggan', render: (r) => <CellStack title={r.name} sub={[r.profile, formatDate(r.createdAt)].filter(Boolean).join(' · ')} /> },
+            { key: 'name', label: 'Pembeli', render: (r) => <CellStack title={r.name} sub={[r.profile, formatDate(r.createdAt)].filter(Boolean).join(' · ')} /> },
             { key: 'productName', label: 'Produk', render: (r) => r.productName || <span className="text-subtle">Umum</span> },
             { key: 'rating', label: 'Rating', render: (r) => (r.rating ? <StarRating value={r.rating} size="sm" /> : <span className="text-subtle">–</span>) },
             {
@@ -162,7 +162,7 @@ export default function UlasanSentimen() {
                 <div className={cn('max-w-[340px] lg:max-w-none', !r.isActive && 'opacity-60')}>
                   <p>{r.comment}</p>
                   <div className="mt-1 flex flex-wrap justify-end gap-1 lg:justify-start">
-                    {r.source === 'dummy' && <Badge tone="neutral">Data dummy</Badge>}
+                    {r.source === 'dummy' && <Badge tone="neutral">Contoh</Badge>}
                     {!r.isActive && <Badge tone="warning">Disembunyikan</Badge>}
                   </div>
                 </div>
@@ -194,7 +194,7 @@ export default function UlasanSentimen() {
                     className={cn(rowBtn, 'text-navy hover:bg-sky-soft')}
                     onClick={() => toggleActive(r)}
                     aria-label={r.isActive ? 'Sembunyikan ulasan' : 'Tampilkan ulasan'}
-                    title={r.isActive ? 'Sembunyikan dari website' : 'Tampilkan di website'}
+                    title={r.isActive ? 'Sembunyikan' : 'Tampilkan'}
                   >
                     {r.isActive ? <FiEyeOff /> : <FiEye />}
                   </button>
@@ -210,9 +210,9 @@ export default function UlasanSentimen() {
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Hapus ulasan?"
-        message="Hapus hanya ulasan spam. Untuk ulasan yang tidak ingin ditampilkan, cukup sembunyikan agar tetap ikut analisis."
-        confirmText="Ya, hapus"
+        title="Hapus ulasan ini?"
+        message="Hapus hanya untuk spam. Kalau sekadar tidak ingin tampil, sembunyikan saja."
+        confirmText="Hapus"
         onConfirm={handleDelete}
         onClose={() => setDeleting(null)}
       />

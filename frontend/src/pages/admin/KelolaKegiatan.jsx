@@ -42,17 +42,17 @@ export default function KelolaKegiatan() {
     <>
       <PageHeader
         crumbs={[{ label: 'Kegiatan' }]}
-        title="Kelola Kegiatan"
-        subtitle="Event & bazar yang tampil di halaman Kegiatan Kami"
+        title="Kegiatan"
+        subtitle="Event & bazar yang tampil di toko"
         actions={
           <button type="button" className={btn('dark', 'md', 'h-9 rounded-[10px]')} onClick={() => setEditing({})}>
-            <FiPlus /> Tambah
+            <FiPlus /> Tambah kegiatan
           </button>
         }
       />
       <div className={adminTools}>
         <div className="lg:w-[380px]">
-          <SearchBox value={search} onChange={setSearch} placeholder="Cari kegiatan..." />
+          <SearchBox value={search} onChange={setSearch} placeholder="Cari kegiatan…" />
         </div>
         <div className="flex gap-2">
           {['', ...CATEGORIES].map((c) => (
@@ -68,7 +68,7 @@ export default function KelolaKegiatan() {
       ) : error ? (
         <ErrorState error={error} onRetry={reload} />
       ) : rows.length === 0 ? (
-        <EmptyState icon={FiCalendar} title="Belum ada kegiatan" text="Tambahkan event atau bazar yang diikuti Capullet." />
+        <EmptyState icon={FiCalendar} title="Belum ada kegiatan" text="Tambah event atau bazar yang diikuti Capullet." />
       ) : (
         <div className={listGrid}>
           {rows.map((a) => (
@@ -93,7 +93,7 @@ export default function KelolaKegiatan() {
               </div>
               <div className="flex gap-2">
                 <button type="button" className={itemBtn('soft')} onClick={() => setEditing(a)}>
-                  <FiEdit2 /> Edit
+                  <FiEdit2 /> Ubah
                 </button>
                 <button type="button" className={itemBtn('dangerSoft')} onClick={() => setDeleting(a)}>
                   <FiTrash2 /> Hapus
@@ -116,9 +116,9 @@ export default function KelolaKegiatan() {
       )}
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Hapus kegiatan?"
-        message={`"${deleting?.title}" akan dihapus dari halaman Kegiatan Kami.`}
-        confirmText="Ya, hapus"
+        title="Hapus kegiatan ini?"
+        message={`"${deleting?.title}" tidak akan tampil lagi di toko.`}
+        confirmText="Hapus"
         onConfirm={handleDelete}
         onClose={() => setDeleting(null)}
       />
@@ -159,8 +159,8 @@ function ActivityForm({ activity, onClose, onSaved }) {
   const submit = async (e) => {
     e.preventDefault();
     const errs = {};
-    if (!form.title.trim()) errs.title = 'Judul kegiatan wajib diisi';
-    if (form.description.trim().length < 10) errs.description = 'Deskripsi minimal 10 karakter';
+    if (!form.title.trim()) errs.title = 'Isi nama kegiatan';
+    if (form.description.trim().length < 10) errs.description = 'Deskripsi minimal 10 huruf';
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setSaving(true);
@@ -182,7 +182,7 @@ function ActivityForm({ activity, onClose, onSaved }) {
     <Modal
       open
       size="lg"
-      title={isEdit ? 'Edit Kegiatan' : 'Tambah Kegiatan'}
+      title={isEdit ? 'Ubah kegiatan' : 'Kegiatan baru'}
       onClose={onClose}
       footer={
         <>
@@ -201,24 +201,24 @@ function ActivityForm({ activity, onClose, onSaved }) {
             {form.image ? (
               <>
                 <img src={assetUrl(form.image)} alt="Pratinjau" className="size-full object-cover" />
-                <button type="button" className="absolute top-2 right-2 grid size-[30px] place-items-center rounded-full border-0 bg-black/55 text-white" onClick={() => set('image', null)} aria-label="Hapus gambar">
+                <button type="button" className="absolute top-2 right-2 grid size-[30px] place-items-center rounded-full border-0 bg-black/55 text-white" onClick={() => set('image', null)} aria-label="Hapus foto">
                   <FiX />
                 </button>
               </>
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-2 text-xs text-subtle">
                 <FiImage className="text-3xl" />
-                Belum ada gambar
+                Belum ada foto
               </div>
             )}
           </div>
           <label className={btn('soft', 'sm', 'mb-3 w-full cursor-pointer')}>
-            <FiUpload /> {form.image ? 'Ganti gambar' : 'Pilih gambar'}
+            <FiUpload /> {form.image ? 'Ganti foto' : 'Pilih foto'}
             <input type="file" accept="image/*" hidden onChange={onImage} />
           </label>
         </div>
         <div>
-          <Field label="Judul Kegiatan" error={errors.title} htmlFor="ac-title">
+          <Field label="Nama kegiatan" error={errors.title} htmlFor="ac-title">
             <input className={inputCls} id="ac-title" value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="Mis. Pojok UMKM" />
           </Field>
           <div className="grid gap-x-3 sm:grid-cols-2">
@@ -229,7 +229,7 @@ function ActivityForm({ activity, onClose, onSaved }) {
                 ))}
               </select>
             </Field>
-            <Field label="Label kartu" hint="Mis. Event, Akhir Pekan" htmlFor="ac-badge">
+            <Field label="Label" hint="Mis. Event, Akhir Pekan" htmlFor="ac-badge">
               <input className={inputCls} id="ac-badge" value={form.badge} onChange={(e) => set('badge', e.target.value)} placeholder={form.category} />
             </Field>
             <Field label="Lokasi" htmlFor="ac-loc">
@@ -244,7 +244,7 @@ function ActivityForm({ activity, onClose, onSaved }) {
           </Field>
           <label className="flex cursor-pointer items-center gap-2.5 text-xs">
             <input type="checkbox" className="size-[18px] accent-navy" checked={form.isActive} onChange={(e) => set('isActive', e.target.checked)} />
-            Tampilkan di halaman Kegiatan Kami
+            Tampilkan di toko
           </label>
         </div>
       </form>

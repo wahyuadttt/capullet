@@ -22,16 +22,16 @@ export default function Dashboard() {
   const menu = [
     { to: '/admin/produk', icon: FiPackage, title: 'Produk', sub: `${data.totalProducts} produk` },
     { to: '/admin/kategori', icon: FiTag, title: 'Kategori', sub: `${data.totalCategories} kategori` },
-    { to: '/admin/pesanan', icon: FiShoppingCart, title: 'Pesanan Website', sub: `${data.totalOrders} pesanan` },
+    { to: '/admin/pesanan', icon: FiShoppingCart, title: 'Pesanan online', sub: `${data.totalOrders} pesanan` },
     { to: '/admin/penjualan', icon: FiShoppingBag, title: 'Penjualan', sub: `${data.totalSales} transaksi` },
-    { to: '/admin/belanja', icon: FiTruck, title: 'Belanja Bahan', sub: `${data.totalPurchases} catatan` },
-    { to: '/admin/bahan', icon: FiLayers, title: 'Bahan Baku', sub: `${data.totalMaterials} bahan` },
-    { to: '/admin/laporan/penjualan', icon: FiBarChart2, title: 'Laporan Penjualan', sub: 'Omzet & terlaris' },
-    { to: '/admin/laporan/belanja', icon: FiFileText, title: 'Laporan Belanja', sub: 'Pengeluaran bahan' },
-    { to: '/admin/ulasan', icon: FiMessageSquare, title: 'Ulasan & Sentimen', sub: `${totalReviews} ulasan` },
+    { to: '/admin/belanja', icon: FiTruck, title: 'Belanja bahan', sub: `${data.totalPurchases} catatan` },
+    { to: '/admin/bahan', icon: FiLayers, title: 'Bahan baku', sub: `${data.totalMaterials} bahan` },
+    { to: '/admin/laporan/penjualan', icon: FiBarChart2, title: 'Laporan penjualan', sub: 'Omzet & terlaris' },
+    { to: '/admin/laporan/belanja', icon: FiFileText, title: 'Laporan belanja', sub: 'Pengeluaran bahan' },
+    { to: '/admin/ulasan', icon: FiMessageSquare, title: 'Ulasan', sub: `${totalReviews} ulasan` },
     { to: '/admin/kegiatan', icon: FiCalendar, title: 'Kegiatan', sub: `${data.totalActivities ?? 0} kegiatan` },
-    { to: '/admin/konten', icon: FiEdit, title: 'Konten', sub: 'Toko, tentang, FAQ' },
-    { to: '/admin/pesan', icon: FiMail, title: 'Pesan Masuk', sub: data.newMessages ? `${data.newMessages} pesan baru` : 'Formulir kontak' },
+    { to: '/admin/konten', icon: FiEdit, title: 'Konten toko', sub: 'Info, tentang, FAQ' },
+    { to: '/admin/pesan', icon: FiMail, title: 'Pesan masuk', sub: data.newMessages ? `${data.newMessages} pesan baru` : 'Formulir kontak' },
   ];
 
   const tile = 'flex min-w-0 items-center gap-2.5 rounded-card border p-3';
@@ -42,8 +42,8 @@ export default function Dashboard() {
       <section className="relative mb-4 flex items-center justify-between gap-3 overflow-hidden rounded-2xl border border-line bg-[linear-gradient(90deg,rgb(234_247_255/0.96)_55%,rgb(234_247_255/0.75))] px-4 py-3.5">
         <div>
           <small className="text-[10.5px] font-semibold text-link">{today}</small>
-          <h2 className="text-lg font-extrabold">Selamat Datang, Admin!</h2>
-          <p className="text-[11.5px] text-muted">Silahkan melakukan manajemen.</p>
+          <h2 className="text-lg font-extrabold">Halo, Admin!</h2>
+          <p className="text-[11.5px] text-muted">Ini kondisi toko hari ini.</p>
         </div>
         <span className="grid size-[42px] shrink-0 place-items-center rounded-xl bg-navy text-xl text-sky">
           <FiUser />
@@ -61,13 +61,13 @@ export default function Dashboard() {
       <StatGrid>
         <StatCard icon={LuBanknote} tone="navy" value={formatRupiah(data.monthRevenue)} label="Penjualan bulan ini" />
         <StatCard icon={FiTruck} tone="sky" value={formatRupiah(data.monthSpending)} label="Belanja bulan ini" />
-        <StatCard icon={FiClock} tone="amber" value={data.pendingOrders} label="Pesanan Pending" />
+        <StatCard icon={FiClock} tone="amber" value={data.pendingOrders} label="Menunggu konfirmasi" />
         <StatCard icon={FiPackage} tone="blue" value={`${data.activeProducts}/${data.totalProducts}`} label="Produk aktif" />
       </StatGrid>
 
       <div className="lg:grid lg:grid-cols-[1.4fr_1fr] lg:items-start lg:gap-4">
         <div>
-          <SectionTitle title="Menu Manajemen" />
+          <SectionTitle title="Menu" />
           <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
             {menu.map((m) => (
               <Link key={m.to} to={m.to} className={cn(tile, 'border-line bg-white text-navy hover:border-sky')}>
@@ -85,19 +85,19 @@ export default function Dashboard() {
                 <FiGlobe />
               </span>
               <span className="min-w-0">
-                <strong className="block text-[12.5px]">Lihat Website</strong>
-                <small className="block text-[10px] text-foot">Halaman publik</small>
+                <strong className="block text-[12.5px]">Lihat toko</strong>
+                <small className="block text-[10px] text-foot">Tampilan pembeli</small>
               </span>
             </a>
           </div>
 
           <div className={cn(card, 'mb-4 p-3.5')}>
             <CardTitle
-              title="Omzet 7 hari terakhir"
-              subtitle="ribu Rp, dari catatan penjualan"
+              title="Omzet 7 hari"
+              subtitle="dalam ribu Rp"
               action={
                 <Link to="/admin/laporan/penjualan" className={linkChev}>
-                  Laporan <FiChevronRight />
+                  Lihat laporan <FiChevronRight />
                 </Link>
               }
             />
@@ -107,7 +107,7 @@ export default function Dashboard() {
 
         <div>
           <SectionTitle
-            title="Pesanan Website Terbaru"
+            title="Pesanan terbaru"
             action={
               <Link to="/admin/pesanan" className={linkChev}>
                 Lihat semua <FiChevronRight />
@@ -115,7 +115,7 @@ export default function Dashboard() {
             }
           />
           <div className="flex flex-col gap-2">
-            {data.recentOrders.length === 0 && <p className={cn(card, 'p-3 text-xs text-muted')}>Belum ada pesanan dari website.</p>}
+            {data.recentOrders.length === 0 && <p className={cn(card, 'p-3 text-xs text-muted')}>Belum ada pesanan online.</p>}
             {data.recentOrders.map((o) => (
               <Link key={o.id} to="/admin/pesanan" className={cn(card, 'flex items-center gap-2.5 p-3 text-navy')}>
                 <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-sky-soft text-[15px] text-link">
@@ -141,7 +141,7 @@ export default function Dashboard() {
                 title="Stok menipis"
                 action={
                   <Link to="/admin/produk" className={linkChev}>
-                    Kelola <FiChevronRight />
+                    Atur stok <FiChevronRight />
                   </Link>
                 }
               />

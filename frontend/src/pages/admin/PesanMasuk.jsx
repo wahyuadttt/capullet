@@ -30,7 +30,7 @@ export default function PesanMasuk() {
   const changeStatus = async (m, next) => {
     try {
       await contactApi.updateStatus(m.id, next);
-      toast.success(`Pesan dari ${m.name} → ${MESSAGE_STATUS[next].label}`);
+      toast.success(`Pesan ${m.name} kini ${MESSAGE_STATUS[next].label}`);
       reload();
     } catch (err) {
       toast.error(err.message);
@@ -53,10 +53,10 @@ export default function PesanMasuk() {
 
   return (
     <>
-      <PageHeader crumbs={[{ label: 'Pesan Masuk' }]} title="Pesan Masuk" subtitle="Pertanyaan & pesan dari formulir halaman Kontak" />
+      <PageHeader crumbs={[{ label: 'Pesan masuk' }]} title="Pesan masuk" subtitle="Pesan dari halaman Kontak" />
       <div className={adminTools}>
         <div className="lg:w-[380px]">
-          <SearchBox value={search} onChange={setSearch} placeholder="Cari nama, email, atau isi pesan..." />
+          <SearchBox value={search} onChange={setSearch} placeholder="Cari pesan…" />
         </div>
         <div className={cn('flex gap-2 overflow-x-auto', noScrollbar)}>
           <button type="button" className={chip(status === '')} onClick={() => setStatus('')}>
@@ -75,7 +75,7 @@ export default function PesanMasuk() {
       ) : error ? (
         <ErrorState error={error} onRetry={reload} />
       ) : data.messages.length === 0 ? (
-        <EmptyState icon={FiInbox} title="Belum ada pesan" text="Pesan dari formulir Kontak akan muncul di sini." />
+        <EmptyState icon={FiInbox} title="Belum ada pesan" text="Pesan dari pembeli akan muncul di sini." />
       ) : (
         <div className={listGrid}>
           {data.messages.map((m) => (
@@ -99,7 +99,7 @@ export default function PesanMasuk() {
               </div>
               <p className="text-xs whitespace-pre-line text-navy">{m.message}</p>
               <div className="flex flex-wrap gap-2">
-                <select className={cn(selectCls, 'h-9 min-w-0 flex-1 text-xs')} value={m.status} onChange={(e) => changeStatus(m, e.target.value)} aria-label="Ubah status pesan">
+                <select className={cn(selectCls, 'h-9 min-w-0 flex-1 text-xs')} value={m.status} onChange={(e) => changeStatus(m, e.target.value)} aria-label="Ubah status">
                   {Object.entries(MESSAGE_STATUS).map(([k, v]) => (
                     <option key={k} value={k}>
                       {v.label}
@@ -127,9 +127,9 @@ export default function PesanMasuk() {
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Hapus pesan?"
-        message={`Pesan dari ${deleting?.name} akan dihapus permanen.`}
-        confirmText="Ya, hapus"
+        title="Hapus pesan ini?"
+        message={`Pesan dari ${deleting?.name} akan dihapus dan tidak bisa dikembalikan.`}
+        confirmText="Hapus"
         onConfirm={handleDelete}
         onClose={() => setDeleting(null)}
       />

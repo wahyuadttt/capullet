@@ -60,7 +60,7 @@ export async function request(method, path, { params, body } = {}) {
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError('Tidak dapat terhubung ke server. Pastikan backend berjalan dan periksa koneksi internet Anda.');
+    throw new ApiError('Tidak ada koneksi. Cek internetmu, lalu coba lagi.');
   }
 
   let json = {};
@@ -72,7 +72,7 @@ export async function request(method, path, { params, body } = {}) {
 
   if (!response.ok) {
     if (response.status === 401) onUnauthorized(path);
-    throw new ApiError(json.message || `Request gagal (${response.status})`, response.status, json.errors);
+    throw new ApiError(json.message || `Ada gangguan. Coba lagi sebentar lagi.`, response.status, json.errors);
   }
   return json.data;
 }

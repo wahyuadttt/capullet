@@ -16,13 +16,13 @@ import { btn, card, cn, eyebrow, inputBare, inputCls, inputIconWrap, linkChev, o
 
 const FORM_KEY = 'capullet_checkout_form';
 const DELIVERY = [
-  { value: 'pickup', label: 'Ambil Sendiri', note: 'Gratis', icon: FiShoppingBag },
-  { value: 'kurir', label: 'Pesan Kurir', note: 'Ongkir menyusul', icon: FiTruck },
+  { value: 'pickup', label: 'Ambil sendiri', note: 'Gratis', icon: FiShoppingBag },
+  { value: 'kurir', label: 'Kurir', note: 'Ongkir menyusul', icon: FiTruck },
 ];
 const PAYMENT = [
   { value: 'qris', label: 'QRIS', icon: LuQrCode },
-  { value: 'transfer', label: 'Transfer Bank', icon: FiCreditCard },
-  { value: 'cash', label: 'Cash', note: 'Saat ambil', icon: LuBanknote },
+  { value: 'transfer', label: 'Transfer bank', icon: FiCreditCard },
+  { value: 'cash', label: 'Tunai', note: 'Saat ambil', icon: LuBanknote },
 ];
 
 /**
@@ -75,10 +75,10 @@ export default function CartPage() {
         <EmptyState
           icon={FiShoppingCart}
           title="Keranjang masih kosong"
-          text="Yuk, pilih camilan favoritmu terlebih dahulu."
+          text="Yuk, pilih camilan dulu!"
           action={
             <Link to="/produk" className={btn('dark')}>
-              Lihat Katalog
+              Lihat katalog
             </Link>
           }
         />
@@ -88,10 +88,10 @@ export default function CartPage() {
 
   const validate = () => {
     const errs = {};
-    if (!form.customerName.trim()) errs.customerName = 'Nama wajib diisi';
-    if (!isValidPhone(form.phone)) errs.phone = 'Masukkan nomor WhatsApp yang valid, mis. 081234567890';
-    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errs.email = 'Email tidak valid';
-    if (form.deliveryMethod === 'kurir' && form.address.trim().length < 10) errs.address = 'Tulis alamat lengkap (min. 10 karakter)';
+    if (!form.customerName.trim()) errs.customerName = 'Isi nama kamu';
+    if (!isValidPhone(form.phone)) errs.phone = 'Cek lagi nomor WhatsApp-mu, mis. 0812…';
+    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errs.email = 'Email perlu ada tanda @';
+    if (form.deliveryMethod === 'kurir' && form.address.trim().length < 10) errs.address = 'Tulis alamat lebih lengkap';
     setErrors(errs);
     return !Object.keys(errs).length;
   };
@@ -99,11 +99,11 @@ export default function CartPage() {
   const submit = async (e) => {
     e.preventDefault();
     if (hasUnavailable) {
-      toast.error('Hapus produk yang tidak tersedia terlebih dahulu');
+      toast.error('Hapus produk yang habis dulu');
       return;
     }
     if (!validate()) {
-      toast.error('Lengkapi data pemesan terlebih dahulu');
+      toast.error('Lengkapi data pemesan dulu');
       return;
     }
     setSubmitting(true);
@@ -142,7 +142,7 @@ export default function CartPage() {
         <div>
           {hasUnavailable && (
             <div className="mb-3 flex items-center gap-2 rounded-xl bg-warning-soft px-3 py-2.5 text-xs text-warning">
-              <FiAlertTriangle /> Beberapa produk sudah tidak tersedia. Hapus produk tersebut untuk melanjutkan.
+              <FiAlertTriangle /> Ada produk yang habis. Hapus dulu untuk lanjut.
             </div>
           )}
 
@@ -159,7 +159,7 @@ export default function CartPage() {
                       <p className={eyebrow}>{it.categoryName}</p>
                       <p className="text-[12.5px] font-bold lg:text-[15px]">{it.name}</p>
                       {it.fried && <p className="text-[10px] text-muted">Digoreng</p>}
-                      {it.unavailable && <p className="text-[10px] text-danger">Stok habis / tidak tersedia</p>}
+                      {it.unavailable && <p className="text-[10px] text-danger">Habis</p>}
                     </div>
                     <button type="button" className="grid border-0 bg-transparent p-0 text-[15px] text-subtle hover:text-danger" onClick={() => removeItem(it.key)} aria-label={`Hapus ${it.name}`}>
                       <FiTrash2 />
@@ -175,27 +175,27 @@ export default function CartPage() {
             <div className="flex items-center justify-between gap-3 border-t border-line-3 bg-bg px-3 py-2.5">
               <div>
                 <span className="block text-[10.5px] text-muted">Estimasi Total ({totalQty} item)</span>
-                <small className="block text-[9.5px] text-subtle">Belum termasuk ongkos kirim kurir</small>
+                <small className="block text-[9.5px] text-subtle">Belum termasuk ongkir</small>
               </div>
               <strong className="text-[17px] font-extrabold">{formatRupiah(totalPrice)}</strong>
             </div>
           </div>
           <Link to="/produk" className={cn(linkChev, 'mt-2.5')}>
-            + Tambah produk lain
+            + Tambah camilan
           </Link>
         </div>
 
         <div className="lg:sticky lg:top-[92px]">
           {/* Isi data pemesan */}
           <section className="pt-4 lg:pt-0">
-            <h2 className="mb-3 text-base font-extrabold">Isi Data Pemesan</h2>
-            <Field label="Nama Anda" error={errors.customerName} htmlFor="co-name">
+            <h2 className="mb-3 text-base font-extrabold">Data pemesan</h2>
+            <Field label="Nama" error={errors.customerName} htmlFor="co-name">
               <div className={inputIconWrap}>
                 <FiUser aria-hidden />
-                <input className={inputBare} id="co-name" value={form.customerName} onChange={(e) => set('customerName', e.target.value)} placeholder="Masukkan nama Anda" autoComplete="name" />
+                <input className={inputBare} id="co-name" value={form.customerName} onChange={(e) => set('customerName', e.target.value)} placeholder="Nama lengkap" autoComplete="name" />
               </div>
             </Field>
-            <Field label="No. Telepon/WhatsApp" error={errors.phone} htmlFor="co-phone">
+            <Field label="Nomor WhatsApp" error={errors.phone} htmlFor="co-phone">
               <div className={inputIconWrap}>
                 <FiPhone aria-hidden />
                 <input
@@ -205,7 +205,7 @@ export default function CartPage() {
                   inputMode="tel"
                   value={form.phone}
                   onChange={(e) => set('phone', e.target.value)}
-                  placeholder="Contoh: 081234567890"
+                  placeholder="0812…"
                   autoComplete="tel"
                 />
               </div>
@@ -216,11 +216,11 @@ export default function CartPage() {
                 <input className={inputBare} id="co-email" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} placeholder="nama@email.com" autoComplete="email" />
               </div>
             </Field>
-            <Field label="Opsi Pengiriman">
+            <Field label="Pengiriman">
               <OptionGroup name="delivery" options={DELIVERY} value={form.deliveryMethod} onChange={(v) => set('deliveryMethod', v)} />
             </Field>
             {form.deliveryMethod === 'kurir' && (
-              <Field label="Alamat Lengkap" error={errors.address} htmlFor="co-address">
+              <Field label="Alamat lengkap" error={errors.address} htmlFor="co-address">
                 <div className={cn(inputIconWrap, 'items-start pt-3')}>
                   <FiMapPin aria-hidden />
                   <textarea
@@ -229,16 +229,16 @@ export default function CartPage() {
                     rows={2}
                     value={form.address}
                     onChange={(e) => set('address', e.target.value)}
-                    placeholder="Masukkan alamat lengkap untuk pengiriman"
+                    placeholder="Jalan, nomor rumah, patokan"
                   />
                 </div>
               </Field>
             )}
-            <Field label="Metode Pembayaran">
+            <Field label="Pembayaran">
               <OptionGroup name="payment" options={PAYMENT} value={form.paymentMethod} onChange={(v) => set('paymentMethod', v)} />
             </Field>
             <Field label="Catatan (opsional)" htmlFor="co-note">
-              <textarea className={inputCls} id="co-note" rows={2} value={form.note} onChange={(e) => set('note', e.target.value)} placeholder="Mis. level pedas, jam pengambilan" maxLength={300} />
+              <textarea className={inputCls} id="co-note" rows={2} value={form.note} onChange={(e) => set('note', e.target.value)} placeholder="Mis. level pedas, jam ambil" maxLength={300} />
             </Field>
           </section>
 
@@ -249,7 +249,7 @@ export default function CartPage() {
               <strong className="text-base font-extrabold whitespace-nowrap">{formatRupiah(totalPrice)}</strong>
             </div>
             <button type="submit" className={btn('wa', 'lg', 'flex-1 text-[12.5px]')} disabled={submitting || hasUnavailable}>
-              <FiMessageCircle /> {submitting ? 'Memproses…' : 'Kirim Pesanan ke WhatsApp'}
+              <FiMessageCircle /> {submitting ? 'Memproses…' : 'Pesan via WhatsApp'}
             </button>
           </div>
         </div>

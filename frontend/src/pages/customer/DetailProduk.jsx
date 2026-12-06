@@ -51,13 +51,13 @@ export default function ProductDetailPage() {
 
   const handleAdd = (goToCart) => {
     if (maxQty < 1) {
-      toast.error('Jumlah di keranjang sudah mencapai stok tersedia');
+      toast.error(`Stok tinggal ${p.stock}, semuanya sudah di keranjang`);
       return;
     }
     addItem(p, Math.min(qty, maxQty), fried);
     setQty(1);
     if (goToCart) navigate('/keranjang');
-    else toast.success(`${qty} × ${p.name} masuk keranjang`);
+    else toast.success(`${qty} ${p.name} masuk keranjang`);
   };
 
   return (
@@ -85,7 +85,7 @@ export default function ProductDetailPage() {
           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
             <StarRating value={rating} />
             <a href="#ulasan" className="text-muted underline">
-              {rating ? `${rating.toFixed(1)} (${reviewCount} ulasan)` : 'Belum ada ulasan'}
+              {rating ? `${rating.toFixed(1)} · ${reviewCount} ulasan` : 'Belum ada ulasan'}
             </a>
             {p.sold > 0 && <span>• {p.sold} terjual</span>}
           </div>
@@ -98,7 +98,7 @@ export default function ProductDetailPage() {
             )}
           >
             <span className="size-1.5 rounded-full bg-current" />
-            {soldOut ? 'Stok habis' : `Tersedia · Stok ${p.stock}`}
+            {soldOut ? 'Stok habis' : `Sisa ${p.stock}`}
           </p>
 
           {p.canFry && !soldOut && (
@@ -115,7 +115,7 @@ export default function ProductDetailPage() {
                 <FiShoppingCart /> <span className="max-[420px]:hidden">Keranjang</span>
               </button>
               <button type="button" className={btn('dark', 'md', 'col-span-full h-[42px] lg:flex-1')} onClick={() => handleAdd(true)} disabled={maxQty < 1}>
-                Beli Sekarang
+                Beli sekarang
               </button>
             </div>
           )}
@@ -133,11 +133,11 @@ export default function ProductDetailPage() {
 
       <Section id="ulasan">
         <SectionHead
-          title="Ulasan Pelanggan"
-          subtitle={`${reviewCount} ulasan untuk produk ini`}
+          title="Ulasan"
+          subtitle={`${reviewCount} ulasan`}
           action={
             <button type="button" className={linkChev} onClick={() => setReviewOpen(true)}>
-              <FiEdit3 /> Tulis Ulasan
+              <FiEdit3 /> Tulis ulasan
             </button>
           }
         />
@@ -154,10 +154,10 @@ export default function ProductDetailPage() {
               <EmptyState
                 icon={FiMessageSquare}
                 title="Belum ada ulasan"
-                text="Jadilah yang pertama memberi ulasan untuk produk ini."
+                text="Jadi yang pertama kasih ulasan!"
                 action={
                   <button type="button" className={btn('dark', 'sm')} onClick={() => setReviewOpen(true)}>
-                    Tulis Ulasan
+                    Tulis ulasan
                   </button>
                 }
               />
@@ -182,7 +182,7 @@ export default function ProductDetailPage() {
 
       {relatedList.length > 0 && (
         <Section>
-          <SectionHead title="Produk Serupa" to={`/produk?kategori=${p.categoryId}`} linkLabel="Lihat semua" />
+          <SectionHead title="Mungkin kamu suka" to={`/produk?kategori=${p.categoryId}`} linkLabel="Lihat semua" />
           <div className={productGrid}>
             {relatedList.slice(0, 4).map((x) => (
               <ProductCard key={x.id} product={x} />

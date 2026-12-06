@@ -14,16 +14,16 @@ import { assetUrl } from '../../utils/config';
 import { btn, cardPad, chip, cn, inputCls } from '../../utils/ui';
 
 const CONTACT_FIELDS = [
-  ['whatsapp', 'Nomor WhatsApp admin (untuk checkout)', '6282251004290'],
-  ['phone_display', 'Nomor yang ditampilkan', '+62 822-5100-4290'],
-  ['instagram', 'Username Instagram (tanpa @)', 'capull3t.smd'],
+  ['whatsapp', 'WhatsApp penerima pesanan', '6282251004290'],
+  ['phone_display', 'Nomor yang dilihat pembeli', '+62 822-5100-4290'],
+  ['instagram', 'Instagram (tanpa @)', 'capull3t.smd'],
   ['email', 'Email', 'info@capullet.com'],
-  ['maps_name', 'Nama di Google Maps', ''],
-  ['maps_url', 'Link Google Maps', 'https://maps.google.com/...'],
+  ['maps_name', 'Nama di Maps', ''],
+  ['maps_url', 'Link Maps', 'https://maps.google.com/...'],
 ];
 const TABS = [
-  ['toko', 'Info Toko'],
-  ['tentang', 'Tentang Kami'],
+  ['toko', 'Info toko'],
+  ['tentang', 'Tentang'],
   ['faq', 'FAQ'],
 ];
 
@@ -32,7 +32,7 @@ export default function KelolaKonten() {
   const [tab, setTab] = useState('toko');
   return (
     <>
-      <PageHeader crumbs={[{ label: 'Konten' }]} title="Kelola Konten" subtitle="Info yang tampil di Beranda, Tentang Kami, Kontak & footer" />
+      <PageHeader crumbs={[{ label: 'Konten' }]} title="Konten toko" subtitle="Info toko yang dilihat pembeli" />
       <div className="mb-3 flex gap-2" role="tablist">
         {TABS.map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={chip(tab === k)} onClick={() => setTab(k)}>
@@ -72,11 +72,11 @@ function StoreSettings() {
   const submit = async (e) => {
     e.preventDefault();
     const errs = {};
-    if (!isValidPhone(form.whatsapp)) errs.whatsapp = 'Nomor WhatsApp tidak valid';
-    if (!form.address?.trim()) errs.address = 'Alamat wajib diisi';
+    if (!isValidPhone(form.whatsapp)) errs.whatsapp = 'Cek lagi nomor WhatsApp, mis. 0812…';
+    if (!form.address?.trim()) errs.address = 'Isi alamat toko';
     setErrors(errs);
     if (Object.keys(errs).length) {
-      toast.error('Periksa kembali isian');
+      toast.error('Ada isian yang belum benar');
       return;
     }
     setSaving(true);
@@ -88,7 +88,7 @@ function StoreSettings() {
       };
       await contentApi.update(payload);
       invalidateContent();
-      toast.success('Info toko diperbarui');
+      toast.success('Info toko disimpan');
     } catch (err) {
       setErrors(err.errors || {});
       toast.error(err.message);
@@ -100,7 +100,7 @@ function StoreSettings() {
   return (
     <form className="grid gap-3 pb-20 lg:grid-cols-2 lg:items-start" onSubmit={submit} noValidate>
       <section className={cardPad}>
-        <CardTitle icon={FiPhone} title="Kontak & Lokasi" />
+        <CardTitle icon={FiPhone} title="Kontak & lokasi" />
         <div className="grid gap-x-3 sm:grid-cols-2">
           {CONTACT_FIELDS.map(([key, label, ph]) => (
             <Field key={key} label={label} error={errors[key]} htmlFor={`ct-${key}`}>
@@ -111,7 +111,7 @@ function StoreSettings() {
         <Field label="Alamat" error={errors.address} htmlFor="ct-address">
           <textarea className={inputCls} id="ct-address" rows={2} value={form.address || ''} onChange={(e) => set('address', e.target.value)} />
         </Field>
-        <Field label="Deskripsi singkat (footer)" htmlFor="ct-footer">
+        <Field label="Deskripsi singkat toko" htmlFor="ct-footer">
           <textarea className={inputCls} id="ct-footer" rows={2} value={form.footer_description || ''} onChange={(e) => set('footer_description', e.target.value)} />
         </Field>
       </section>
@@ -119,17 +119,17 @@ function StoreSettings() {
       <section className={cardPad}>
         <CardTitle
           icon={FiClock}
-          title="Jam Operasional"
+          title="Jam buka"
           action={
             <button type="button" className={btn('soft', 'sm')} onClick={() => set('hours', [...form.hours, { day: '', time: '', open: true }])}>
-              <FiPlus /> Baris
+              <FiPlus /> Tambah hari
             </button>
           }
         />
         <div className="flex flex-col gap-2">
           {form.hours.map((h, i) => (
             <div key={i} className="grid grid-cols-[1fr_1fr_auto_auto] items-center gap-2">
-              <input className={inputCls} value={h.day} onChange={(e) => setHour(i, 'day', e.target.value)} placeholder="Hari" aria-label="Hari" />
+              <input className={inputCls} value={h.day} onChange={(e) => setHour(i, 'day', e.target.value)} placeholder="Mis. Senin–Jumat" aria-label="Hari" />
               <input className={inputCls} value={h.time} onChange={(e) => setHour(i, 'time', e.target.value)} placeholder="08.00 – 17.00" aria-label="Jam" />
               <label className="flex items-center gap-1.5 text-[11px]">
                 <input type="checkbox" className="size-4 accent-navy" checked={h.open} onChange={(e) => setHour(i, 'open', e.target.checked)} /> Buka
@@ -140,7 +140,7 @@ function StoreSettings() {
         </div>
       </section>
 
-      <SaveBar saving={saving} label="Simpan Info Toko" />
+      <SaveBar saving={saving} label="Simpan" />
     </form>
   );
 }
@@ -156,7 +156,7 @@ function AboutSections() {
     try {
       await aboutApi.remove(deleting.id);
       invalidateContent();
-      toast.success('Section dihapus');
+      toast.success('Bagian dihapus');
       reload();
     } catch (err) {
       toast.error(err.message);
@@ -172,16 +172,16 @@ function AboutSections() {
     <section className={cardPad}>
       <CardTitle
         icon={FiInfo}
-        title="Section Tentang Kami"
-        subtitle="Urutan pertama tampil sebagai kisah utama, berikutnya sebagai kartu (mis. Visi, Misi)"
+        title="Bagian halaman Tentang"
+        subtitle="Bagian pertama jadi kisah utama, sisanya jadi kartu."
         action={
           <button type="button" className={btn('dark', 'sm')} onClick={() => setEditing({})}>
-            <FiPlus /> Section
+            <FiPlus /> Tambah bagian
           </button>
         }
       />
       {data.length === 0 ? (
-        <EmptyState icon={FiInfo} title="Belum ada section" text="Halaman Tentang Kami memakai teks bawaan sampai section ditambahkan." />
+        <EmptyState icon={FiInfo} title="Belum ada bagian" text="Teks bawaan dipakai sampai kamu menambah bagian." />
       ) : (
         <div className="flex flex-col gap-2">
           {data.map((sec) => (
@@ -219,9 +219,9 @@ function AboutSections() {
       )}
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Hapus section?"
-        message={`Section "${deleting?.title || ''}" akan dihapus dari halaman Tentang Kami.`}
-        confirmText="Ya, hapus"
+        title="Hapus bagian ini?"
+        message={`"${deleting?.title || ''}" akan dihapus dari halaman Tentang.`}
+        confirmText="Hapus"
         onConfirm={handleDelete}
         onClose={() => setDeleting(null)}
       />
@@ -249,13 +249,13 @@ function SectionForm({ section, onClose, onSaved }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (form.content.trim().length < 5) return setErrors({ content: 'Isi minimal 5 karakter' });
+    if (form.content.trim().length < 5) return setErrors({ content: 'Isi minimal 5 huruf' });
     setSaving(true);
     try {
       const payload = { ...form, order: Number(form.order) || 0 };
       if (isEdit) await aboutApi.update(section.id, payload);
       else await aboutApi.create(payload);
-      toast.success(isEdit ? 'Section diperbarui' : 'Section ditambahkan');
+      toast.success(isEdit ? 'Bagian diperbarui' : 'Bagian ditambahkan');
       onSaved();
     } catch (err) {
       setErrors(err.errors || {});
@@ -267,23 +267,23 @@ function SectionForm({ section, onClose, onSaved }) {
   };
 
   return (
-    <Modal open size="lg" title={isEdit ? 'Edit Section' : 'Tambah Section'} onClose={onClose} footer={<FormFooter form="section-form" saving={saving} onClose={onClose} />}>
+    <Modal open size="lg" title={isEdit ? 'Ubah bagian' : 'Bagian baru'} onClose={onClose} footer={<FormFooter form="section-form" saving={saving} onClose={onClose} />}>
       <form id="section-form" onSubmit={submit} noValidate>
         <div className="grid gap-x-3 sm:grid-cols-[1fr_110px]">
           <Field label="Judul" error={errors.title} htmlFor="sec-title">
             <input className={inputCls} id="sec-title" value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="Mis. Visi" />
           </Field>
-          <Field label="Urutan" hint="Kosong = paling akhir" htmlFor="sec-order">
+          <Field label="Urutan" hint="Kosongkan untuk taruh paling akhir" htmlFor="sec-order">
             <input className={inputCls} id="sec-order" type="number" min="0" value={form.order} onChange={(e) => set('order', e.target.value)} />
           </Field>
         </div>
-        <Field label="Isi" error={errors.content} hint="Pisahkan paragraf dengan baris kosong" htmlFor="sec-content">
+        <Field label="Isi" error={errors.content} hint="Tekan Enter dua kali untuk paragraf baru" htmlFor="sec-content">
           <textarea className={inputCls} id="sec-content" rows={6} value={form.content} onChange={(e) => set('content', e.target.value)} />
         </Field>
         <ImagePicker value={form.image} onPick={onImage} onClear={() => set('image', null)} />
         <label className="mt-2 flex cursor-pointer items-center gap-2.5 text-xs">
           <input type="checkbox" className="size-[18px] accent-navy" checked={form.isActive} onChange={(e) => set('isActive', e.target.checked)} />
-          Tampilkan di halaman Tentang Kami
+          Tampilkan
         </label>
       </form>
     </Modal>
@@ -317,11 +317,11 @@ function FaqManager() {
     <section className={cardPad}>
       <CardTitle
         icon={FiHelpCircle}
-        title="Pertanyaan yang Sering Diajukan"
-        subtitle="Tampil di Beranda & halaman Kontak"
+        title="FAQ"
+        subtitle="Tampil di Beranda & Kontak"
         action={
           <button type="button" className={btn('dark', 'sm')} onClick={() => setEditing({})}>
-            <FiPlus /> Pertanyaan
+            <FiPlus /> Tambah FAQ
           </button>
         }
       />
@@ -363,9 +363,9 @@ function FaqManager() {
       )}
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Hapus FAQ?"
+        title="Hapus FAQ ini?"
         message={`"${deleting?.question}" akan dihapus.`}
-        confirmText="Ya, hapus"
+        confirmText="Hapus"
         onConfirm={handleDelete}
         onClose={() => setDeleting(null)}
       />
@@ -384,8 +384,8 @@ function FaqForm({ faq, onClose, onSaved }) {
   const submit = async (e) => {
     e.preventDefault();
     const errs = {};
-    if (form.question.trim().length < 5) errs.question = 'Pertanyaan minimal 5 karakter';
-    if (form.answer.trim().length < 5) errs.answer = 'Jawaban minimal 5 karakter';
+    if (form.question.trim().length < 5) errs.question = 'Pertanyaan minimal 5 huruf';
+    if (form.answer.trim().length < 5) errs.answer = 'Jawaban minimal 5 huruf';
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setSaving(true);
@@ -404,7 +404,7 @@ function FaqForm({ faq, onClose, onSaved }) {
   };
 
   return (
-    <Modal open title={isEdit ? 'Edit FAQ' : 'Tambah FAQ'} onClose={onClose} footer={<FormFooter form="faq-form" saving={saving} onClose={onClose} />}>
+    <Modal open title={isEdit ? 'Ubah FAQ' : 'FAQ baru'} onClose={onClose} footer={<FormFooter form="faq-form" saving={saving} onClose={onClose} />}>
       <form id="faq-form" onSubmit={submit} noValidate>
         <Field label="Pertanyaan" error={errors.question} htmlFor="faq-q">
           <input className={inputCls} id="faq-q" value={form.question} onChange={(e) => set('question', e.target.value)} />
@@ -412,12 +412,12 @@ function FaqForm({ faq, onClose, onSaved }) {
         <Field label="Jawaban" error={errors.answer} htmlFor="faq-a">
           <textarea className={inputCls} id="faq-a" rows={4} value={form.answer} onChange={(e) => set('answer', e.target.value)} />
         </Field>
-        <Field label="Urutan" hint="Kosong = paling akhir" htmlFor="faq-order">
+        <Field label="Urutan" hint="Kosongkan untuk taruh paling akhir" htmlFor="faq-order">
           <input className={inputCls} id="faq-order" type="number" min="0" value={form.order} onChange={(e) => set('order', e.target.value)} />
         </Field>
         <label className="flex cursor-pointer items-center gap-2.5 text-xs">
           <input type="checkbox" className="size-[18px] accent-navy" checked={form.isActive} onChange={(e) => set('isActive', e.target.checked)} />
-          Tampilkan di website
+          Tampilkan
         </label>
       </form>
     </Modal>
@@ -426,7 +426,7 @@ function FaqForm({ faq, onClose, onSaved }) {
 
 /* ---------------- komponen kecil ---------------- */
 const RemoveBtn = ({ onClick }) => (
-  <button type="button" className="grid size-9 shrink-0 place-items-center rounded-full border-0 bg-transparent text-subtle hover:bg-danger-soft hover:text-danger" onClick={onClick} aria-label="Hapus baris">
+  <button type="button" className="grid size-9 shrink-0 place-items-center rounded-full border-0 bg-transparent text-subtle hover:bg-danger-soft hover:text-danger" onClick={onClick} aria-label="Hapus jam ini">
     <FiTrash2 />
   </button>
 );
@@ -463,7 +463,7 @@ const SaveBar = ({ saving, label }) => (
 
 function ImagePicker({ value, onPick, onClear }) {
   return (
-    <Field label="Gambar" hint="Opsional">
+    <Field label="Foto" hint="Opsional">
       <div className="flex items-center gap-3">
         {value ? (
           <img src={assetUrl(value)} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover" />
@@ -473,7 +473,7 @@ function ImagePicker({ value, onPick, onClear }) {
           </span>
         )}
         <label className={btn('soft', 'sm', 'cursor-pointer')}>
-          <FiUpload /> {value ? 'Ganti' : 'Pilih gambar'}
+          <FiUpload /> {value ? 'Ganti' : 'Pilih foto'}
           <input type="file" accept="image/*" hidden onChange={onPick} />
         </label>
         {value && (

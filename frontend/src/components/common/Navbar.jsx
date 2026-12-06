@@ -46,7 +46,7 @@ export default function Navbar() {
           <Link to="/" className="block h-[30px] w-[76px] shrink-0 lg:h-[38px] lg:w-24" aria-label={`${STORE.name} – beranda`}>
             <img src="/logo.png" alt={`${STORE.name} – ${STORE.tagline}`} className="size-full object-contain" />
           </Link>
-          <nav className="mx-auto hidden gap-1 lg:flex" aria-label="Navigasi utama">
+          <nav className="mx-auto hidden gap-1 lg:flex" aria-label="Menu utama">
             {NAV.map((n) => (
               <NavLink
                 key={n.to}
@@ -64,7 +64,7 @@ export default function Navbar() {
             <button type="button" className={iconBtn('lg:size-[42px] lg:text-lg')} onClick={() => setSearchOpen(true)} aria-label="Cari produk">
               <FiSearch />
             </button>
-            <Link to="/keranjang" className={iconBtn('lg:size-[42px] lg:text-lg')} aria-label={`Keranjang, ${totalQty} item`}>
+            <Link to="/keranjang" className={iconBtn('lg:size-[42px] lg:text-lg')} aria-label={`Keranjang, ${totalQty} produk`}>
               <FiShoppingCart />
               {totalQty > 0 && (
                 <span className="absolute -top-0.5 left-[22px] box-content grid h-4 min-w-4 place-items-center rounded-[9px] border-2 border-white bg-navy px-1 text-[9px] font-bold text-white lg:left-[26px]">
@@ -89,7 +89,7 @@ export default function Navbar() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari camilan favoritmu..."
+              placeholder="Cari camilan…"
               aria-label="Cari produk"
               onKeyDown={(e) => e.key === 'Escape' && setSearchOpen(false)}
               className={cn(inputCls, 'min-h-10 pl-9 text-[13px]')}
@@ -105,7 +105,7 @@ export default function Navbar() {
       {/* Mobile/BottomNav – disembunyikan di desktop */}
       <nav
         className="fixed inset-x-0 bottom-0 z-[200] flex h-[68px] items-center justify-between border-t border-line bg-white px-2 pb-[max(6px,env(safe-area-inset-bottom))] lg:hidden print:hidden"
-        aria-label="Navigasi bawah"
+        aria-label="Menu bawah"
       >
         {NAV.map(({ to, label, icon: Icon, end }) => (
           <NavLink

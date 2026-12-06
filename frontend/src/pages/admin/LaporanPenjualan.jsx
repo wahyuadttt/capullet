@@ -24,7 +24,7 @@ export function ReportShell({ title, subtitle, crumb, range, setRange, onExport,
         actions={
           <>
             <button type="button" className={btn('soft', 'md', 'h-9 rounded-[10px]')} onClick={onExport} disabled={!canExport}>
-              <FiDownload /> CSV
+              <FiDownload /> Unduh Excel
             </button>
             <button type="button" className={btn('dark', 'md', 'h-9 rounded-[10px]')} onClick={() => window.print()}>
               <FiPrinter /> Cetak
@@ -65,10 +65,10 @@ export default function LaporanPenjualan() {
 
   return (
     <ReportShell
-      title="Laporan Penjualan"
-      subtitle="Dari catatan penjualan (input manual & pesanan website yang selesai)"
-      crumb="Laporan Penjualan"
-      printTitle="Laporan Penjualan"
+      title="Laporan penjualan"
+      subtitle="Penjualan manual & pesanan online yang selesai"
+      crumb="Laporan penjualan"
+      printTitle="Laporan penjualan"
       range={range}
       setRange={setRange}
       onExport={exportCsv}
@@ -81,10 +81,10 @@ export default function LaporanPenjualan() {
       ) : (
         <>
           <StatGrid>
-            <StatCard icon={LuBanknote} tone="navy" label="Total omzet" value={formatRupiah(data.summary.revenue)} />
-            <StatCard icon={FiShoppingBag} tone="sky" label="Transaksi" value={formatNumber(data.summary.orders)} hint={`${formatNumber(data.summary.itemsSold)} item terjual`} />
-            <StatCard icon={FiLayers} tone="amber" label="Estimasi biaya bahan" value={formatRupiah(data.summary.estimatedCost)} />
-            <StatCard icon={FiTrendingUp} tone="blue" label="Estimasi laba kotor" value={formatRupiah(data.summary.estimatedProfit)} />
+            <StatCard icon={LuBanknote} tone="navy" label="Omzet" value={formatRupiah(data.summary.revenue)} />
+            <StatCard icon={FiShoppingBag} tone="sky" label="Transaksi" value={formatNumber(data.summary.orders)} hint={`${formatNumber(data.summary.itemsSold)} terjual`} />
+            <StatCard icon={FiLayers} tone="amber" label="Modal bahan" value={formatRupiah(data.summary.estimatedCost)} />
+            <StatCard icon={FiTrendingUp} tone="blue" label="Laba kotor" value={formatRupiah(data.summary.estimatedProfit)} />
           </StatGrid>
 
           <div className={cn(cardPad, 'break-inside-avoid')}>
@@ -93,7 +93,7 @@ export default function LaporanPenjualan() {
               title="Omzet harian"
               action={
                 <div className="flex flex-wrap gap-3 text-[11px] text-muted">
-                  <span className="font-semibold">Pesanan website:</span>
+                  <span className="font-semibold">Pesanan online:</span>
                   {Object.entries(data.summary.statusCount).filter(([k]) => ORDER_STATUS[k]).map(([k, v]) => (
                     <span key={k}>
                       {ORDER_STATUS[k].label}: <strong className="text-navy">{v}</strong>
@@ -108,7 +108,7 @@ export default function LaporanPenjualan() {
           <div className="mt-3 grid gap-3 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
             <div className={cardPad}>
               <h3 className="mb-1 text-sm font-extrabold">Per produk</h3>
-              <p className="mb-3 text-[10.5px] text-subtle">Estimasi biaya = jumlah terjual × biaya bahan per porsi (komposisi × harga rata-rata belanja).</p>
+              <p className="mb-3 text-[10.5px] text-subtle">Modal dihitung dari takaran × harga rata² bahan.</p>
               <DataTable
                 rowKey="productId"
                 rows={data.topProducts}
@@ -117,13 +117,13 @@ export default function LaporanPenjualan() {
                   { key: 'name', label: 'Produk' },
                   { key: 'qty', label: 'Terjual', align: 'right' },
                   { key: 'revenue', label: 'Omzet', align: 'right', render: (p) => formatRupiah(p.revenue) },
-                  { key: 'estimatedCost', label: 'Est. biaya', align: 'right', render: (p) => formatRupiah(p.estimatedCost) },
-                  { key: 'estimatedProfit', label: 'Est. laba', align: 'right', render: (p) => <strong>{formatRupiah(p.estimatedProfit)}</strong> },
+                  { key: 'estimatedCost', label: 'Modal', align: 'right', render: (p) => formatRupiah(p.estimatedCost) },
+                  { key: 'estimatedProfit', label: 'Laba', align: 'right', render: (p) => <strong>{formatRupiah(p.estimatedProfit)}</strong> },
                 ]}
               />
             </div>
             <div className={cardPad}>
-              <h3 className="mb-3 text-sm font-extrabold">Rincian transaksi</h3>
+              <h3 className="mb-3 text-sm font-extrabold">Rincian</h3>
               <DataTable
                 rows={data.sales}
                 columns={[

@@ -55,7 +55,7 @@ export default function KelolaPesanan() {
   const changeStatus = async (order, next) => {
     try {
       const updated = await orderApi.updateStatus(order.id, next);
-      toast.success(next === 'selesai' ? `${order.code} selesai & tercatat di penjualan` : `Status ${order.code} → ${ORDER_STATUS[next].label}`);
+      toast.success(next === 'selesai' ? `${order.code} selesai, masuk ke penjualan` : `${order.code} kini ${ORDER_STATUS[next].label}`);
       setDetail(updated);
       reloadAll();
     } catch (err) {
@@ -66,7 +66,7 @@ export default function KelolaPesanan() {
   const handleDelete = async () => {
     try {
       await orderApi.remove(deleting.id);
-      toast.success(deleting.saleId ? 'Pesanan dihapus, catatan penjualannya tetap tersimpan' : 'Pesanan dihapus');
+      toast.success(deleting.saleId ? 'Pesanan dihapus, penjualan tetap tersimpan' : 'Pesanan dihapus');
       reloadAll();
     } catch (err) {
       toast.error(err.message);
@@ -79,37 +79,37 @@ export default function KelolaPesanan() {
     <>
       <PageHeader
         crumbs={[{ label: 'Pesanan' }]}
-        title="Pesanan Website"
-        subtitle="Pesanan dari checkout WhatsApp · status Selesai otomatis masuk ke Penjualan"
+        title="Pesanan online"
+        subtitle="Pesanan Selesai otomatis tercatat di Penjualan"
       />
 
       <StatGrid>
-        <StatCard icon={FiShoppingCart} tone="sky" value={stats.total} label="Total Pesanan" />
-        <StatCard icon={FiClock} tone="amber" value={stats.count.pending || 0} label="Pesanan Pending" />
-        <StatCard icon={FiTruck} tone="blue" value={(stats.count.dikonfirmasi || 0) + (stats.count.diproses || 0) + (stats.count.dikirim || 0)} label="Dikonfirmasi – Dikirim" />
+        <StatCard icon={FiShoppingCart} tone="sky" value={stats.total} label="Total" />
+        <StatCard icon={FiClock} tone="amber" value={stats.count.pending || 0} label="Menunggu" />
+        <StatCard icon={FiTruck} tone="blue" value={(stats.count.dikonfirmasi || 0) + (stats.count.diproses || 0) + (stats.count.dikirim || 0)} label="Diproses" />
         <StatCard icon={FiCheckCircle} tone="navy" value={stats.done} label="Selesai" />
       </StatGrid>
 
       <div className="mb-4 grid gap-3 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
         <div className={cardPad}>
-          <CardTitle icon={FiTrendingUp} title="Pesanan Selesai" subtitle="7 hari terakhir, menurut tanggal pesan (ribu Rp)" />
+          <CardTitle icon={FiTrendingUp} title="Selesai" subtitle="7 hari (ribu Rp)" />
           <BarChart data={stats.trend} label="Omzet" height={150} compact />
         </div>
         <div className={cardPad}>
-          <CardTitle icon={FiPieChart} title="Status Pesanan" />
+          <CardTitle icon={FiPieChart} title="Status pesanan" />
           <StatusBreakdown
             items={Object.entries(ORDER_STATUS).map(([k, v]) => ({ key: k, label: v.label, value: stats.count[k] || 0 }))}
-            ariaLabel="Distribusi status pesanan"
+            ariaLabel="Sebaran status pesanan"
           />
         </div>
       </div>
 
-      <SectionTitle title="Daftar Pesanan" />
+      <SectionTitle title="Semua pesanan" />
       <div className={adminTools}>
-        <SearchBox value={search} onChange={setSearch} placeholder="Cari No. Pesanan / Nama Pelanggan..." />
+        <SearchBox value={search} onChange={setSearch} placeholder="Cari no. pesanan/nama…" />
         <div className="grid grid-cols-2 gap-2 lg:w-[420px] lg:shrink-0">
-          <select className={selectCls} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter status">
-            <option value="">Semua Status</option>
+          <select className={selectCls} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Saring status">
+            <option value="">Semua status</option>
             {Object.entries(ORDER_STATUS).map(([k, v]) => (
               <option key={k} value={k}>
                 {v.label}
@@ -125,7 +125,7 @@ export default function KelolaPesanan() {
       ) : orders.error ? (
         <ErrorState error={orders.error} onRetry={orders.reload} />
       ) : orders.data.length === 0 ? (
-        <EmptyState icon={FiShoppingBag} title="Tidak ada pesanan" text="Belum ada data yang cocok dengan filter." />
+        <EmptyState icon={FiShoppingBag} title="Tidak ada pesanan" text="Coba ganti status atau tanggal." />
       ) : (
         <div className={listGrid}>
           {orders.data.map((o) => (
@@ -154,7 +154,7 @@ export default function KelolaPesanan() {
                   <FiEye /> Detail
                 </button>
                 <button type="button" className={itemBtn('soft')} onClick={() => setEditing(o)}>
-                  <FiEdit2 /> Edit
+                  <FiEdit2 /> Ubah
                 </button>
                 <button type="button" className={itemBtn('dangerSoft')} onClick={() => setDeleting(o)}>
                   <FiTrash2 /> Hapus
@@ -178,9 +178,9 @@ export default function KelolaPesanan() {
       )}
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Hapus pesanan?"
-        message={`Pesanan ${deleting?.code} akan dihapus.${deleting?.saleId ? ' Catatan penjualannya tetap tersimpan di Kelola Penjualan.' : ''}`}
-        confirmText="Ya, hapus"
+        title="Hapus pesanan ini?"
+        message={`Pesanan ${deleting?.code} akan dihapus.${deleting?.saleId ? ' Data penjualannya tetap aman.' : ''}`}
+        confirmText="Hapus"
         onConfirm={handleDelete}
         onClose={() => setDeleting(null)}
       />
@@ -192,17 +192,17 @@ function OrderDetail({ order, onClose, onStatus }) {
   return (
     <Modal
       open
-      title={`Detail ${order.code}`}
+      title={`Pesanan ${order.code}`}
       onClose={onClose}
       footer={
         order.phone ? (
           <a href={customerWaLink(order)} target="_blank" rel="noreferrer" className={btn('wa')}>
-            <FiMessageCircle /> Hubungi Pelanggan
+            <FiMessageCircle /> Chat pembeli
           </a>
         ) : null
       }
     >
-      <Field label="Status Pesanan" htmlFor="od-status">
+      <Field label="Status pesanan" htmlFor="od-status">
         <select className={selectCls} id="od-status" value={order.status} onChange={(e) => onStatus(order, e.target.value)}>
           {Object.entries(ORDER_STATUS).map(([k, v]) => (
             <option key={k} value={k}>
@@ -214,13 +214,13 @@ function OrderDetail({ order, onClose, onStatus }) {
       <DetailList
         rows={[
           ['Tanggal', formatDateTime(order.createdAt)],
-          ['Pelanggan', order.customerName],
-          ['No. WhatsApp', order.phone || '–'],
+          ['Pembeli', order.customerName],
+          ['WhatsApp', order.phone || '–'],
           ['Email', order.email],
           ['Pengiriman', DELIVERY_METHODS[order.deliveryMethod] || order.deliveryMethod],
           ['Alamat', order.address],
           ['Pembayaran', PAYMENT_METHODS[order.paymentMethod] || order.paymentMethod],
-          ['Penjualan', order.saleId ? `Tercatat (Penjualan #${order.saleId})` : 'Belum – otomatis saat status Selesai'],
+          ['Penjualan', order.saleId ? `Tercatat (#${order.saleId})` : 'Tercatat otomatis saat Selesai'],
           ['Catatan', order.note],
         ]}
       />
@@ -235,7 +235,7 @@ function OrderDetail({ order, onClose, onStatus }) {
         ))}
         {order.shippingCost > 0 && (
           <div className="flex justify-between gap-3 py-[3px]">
-            <span className="text-muted">Ongkos kirim</span>
+            <span className="text-muted">Ongkir</span>
             <span>{formatRupiah(order.shippingCost)}</span>
           </div>
         )}
@@ -279,10 +279,10 @@ function OrderForm({ order, onClose, onSaved }) {
     e.preventDefault();
     const items = form.items.filter((it) => it.productId);
     const errs = {};
-    if (!form.customerName.trim()) errs.customerName = 'Nama pelanggan wajib diisi';
-    if (!form.phone.trim()) errs.phone = 'No. WhatsApp wajib diisi';
-    if (!items.length) errs.items = 'Tambahkan minimal 1 produk';
-    if (form.deliveryMethod === 'kurir' && !form.address.trim()) errs.address = 'Alamat wajib diisi';
+    if (!form.customerName.trim()) errs.customerName = 'Isi nama pembeli';
+    if (!form.phone.trim()) errs.phone = 'Isi nomor WhatsApp';
+    if (!items.length) errs.items = 'Tambah minimal 1 produk';
+    if (form.deliveryMethod === 'kurir' && !form.address.trim()) errs.address = 'Isi alamat pengiriman';
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setSaving(true);
@@ -307,7 +307,7 @@ function OrderForm({ order, onClose, onSaved }) {
     <Modal
       open
       size="lg"
-      title={`Edit ${order.code}`}
+      title={`Ubah ${order.code}`}
       onClose={onClose}
       footer={
         <>
@@ -325,16 +325,16 @@ function OrderForm({ order, onClose, onSaved }) {
     >
       <form id="sale-form" onSubmit={submit} noValidate>
         <div className="grid gap-x-3 sm:grid-cols-2">
-          <Field label="Nama Pelanggan" error={errors.customerName} htmlFor="sf-name">
-            <input className={inputCls} id="sf-name" value={form.customerName} onChange={(e) => set('customerName', e.target.value)} placeholder="Nama pelanggan" />
+          <Field label="Nama pembeli" error={errors.customerName} htmlFor="sf-name">
+            <input className={inputCls} id="sf-name" value={form.customerName} onChange={(e) => set('customerName', e.target.value)} placeholder="Nama pembeli" />
           </Field>
-          <Field label="No. WhatsApp" error={errors.phone} htmlFor="sf-phone">
-            <input className={inputCls} id="sf-phone" type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="08xxxxxxxxxx" />
+          <Field label="WhatsApp" error={errors.phone} htmlFor="sf-phone">
+            <input className={inputCls} id="sf-phone" type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="0812…" />
           </Field>
           <Field label="Email" hint="Opsional" error={errors.email} htmlFor="sf-email">
             <input className={inputCls} id="sf-email" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} />
           </Field>
-          <Field label="Ongkos Kirim" hint="Diisi setelah dikonfirmasi" htmlFor="sf-ship">
+          <Field label="Ongkir" hint="Isi setelah ongkir disepakati" htmlFor="sf-ship">
             <input className={inputCls} id="sf-ship" type="number" min="0" value={form.shippingCost} onChange={(e) => set('shippingCost', e.target.value)} />
           </Field>
           <Field label="Status" htmlFor="sf-status">
@@ -377,7 +377,7 @@ function OrderForm({ order, onClose, onSaved }) {
               return (
                 <div key={i} className="grid grid-cols-[1fr_64px_36px] items-center gap-2">
                   <select className={selectCls} value={it.productId} onChange={(e) => setItem(i, 'productId', e.target.value)} aria-label="Produk">
-                    <option value="">— Pilih produk —</option>
+                    <option value="">Pilih produk</option>
                     {(products.data || []).map((x) => (
                       <option key={x.id} value={x.id}>
                         {x.name} ({formatRupiah(x.price)})
@@ -390,7 +390,7 @@ function OrderForm({ order, onClose, onSaved }) {
                     className="grid size-9 place-items-center rounded-full border-0 bg-transparent text-subtle hover:bg-danger-soft hover:text-danger disabled:opacity-40"
                     onClick={() => set('items', form.items.filter((_, idx) => idx !== i))}
                     disabled={form.items.length === 1}
-                    aria-label="Hapus baris"
+                    aria-label="Hapus produk ini"
                   >
                     <FiTrash2 />
                   </button>

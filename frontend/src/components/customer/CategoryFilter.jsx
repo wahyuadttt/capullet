@@ -6,7 +6,7 @@ import { chip, cn, inputCls, noScrollbar } from '../../utils/ui';
  * Kontrol "Lihat Produk" – <<extend>> Search, Filter, Sort.
  * Dipakai di Katalog (pelanggan) dan Manajemen Produk (admin).
  */
-export function SearchBox({ value, onChange, placeholder = 'Cari camilan favoritmu...', autoFocus, inputRef }) {
+export function SearchBox({ value, onChange, placeholder = 'Cari camilan…', autoFocus, inputRef }) {
   return (
     <div className="relative min-w-0 flex-1">
       <FiSearch aria-hidden className="absolute top-1/2 left-3 -translate-y-1/2 text-base text-subtle" />
@@ -78,11 +78,11 @@ export function FilterPanel({ value, onChange, showStatus = false }) {
   return (
     <div>
       <div className="mb-4">
-        <h4 className="mb-2 text-xs font-bold">Rentang Harga</h4>
+        <h4 className="mb-2 text-xs font-bold">Harga</h4>
         <div className="flex items-center gap-2">
-          <input className={inputCls} type="number" min="0" inputMode="numeric" placeholder="Min" value={value.minPrice} onChange={(e) => set('minPrice', e.target.value)} aria-label="Harga minimum" />
+          <input className={inputCls} type="number" min="0" inputMode="numeric" placeholder="Rp min" value={value.minPrice} onChange={(e) => set('minPrice', e.target.value)} aria-label="Harga minimum" />
           <span className="text-subtle">–</span>
-          <input className={inputCls} type="number" min="0" inputMode="numeric" placeholder="Maks" value={value.maxPrice} onChange={(e) => set('maxPrice', e.target.value)} aria-label="Harga maksimum" />
+          <input className={inputCls} type="number" min="0" inputMode="numeric" placeholder="Rp maks" value={value.maxPrice} onChange={(e) => set('maxPrice', e.target.value)} aria-label="Harga maksimum" />
         </div>
       </div>
       <div className="mb-4">
@@ -90,8 +90,8 @@ export function FilterPanel({ value, onChange, showStatus = false }) {
         <div className="flex flex-wrap gap-2">
           {[
             ['', 'Semua'],
-            ['4', '4★ ke atas'],
-            ['3', '3★ ke atas'],
+            ['4', '4★+'],
+            ['3', '3★+'],
           ].map(([v, l]) => (
             <button type="button" key={l} className={chip(value.minRating === v)} onClick={() => set('minRating', v)}>
               {l}
@@ -101,12 +101,12 @@ export function FilterPanel({ value, onChange, showStatus = false }) {
       </div>
       {showStatus && (
         <div className="mb-4">
-          <h4 className="mb-2 text-xs font-bold">Status Produk</h4>
+          <h4 className="mb-2 text-xs font-bold">Status</h4>
           <div className="flex flex-wrap gap-2">
             {[
               ['', 'Semua'],
-              ['active', 'Tersedia'],
-              ['inactive', 'Tidak tersedia'],
+              ['active', 'Tampil'],
+              ['inactive', 'Disembunyikan'],
             ].map(([v, l]) => (
               <button type="button" key={l} className={chip(value.status === v)} onClick={() => set('status', v)}>
                 {l}
@@ -117,7 +117,7 @@ export function FilterPanel({ value, onChange, showStatus = false }) {
       )}
       <label className="mt-1 mb-2.5 flex cursor-pointer items-center gap-2.5 text-xs">
         <input type="checkbox" className="size-[18px] accent-navy" checked={value.inStock} onChange={(e) => set('inStock', e.target.checked)} />
-        <span>Hanya produk yang stoknya ada</span>
+        <span>Hanya yang ada stok</span>
       </label>
     </div>
   );

@@ -4,19 +4,19 @@ import { STORE } from '../../utils/config';
 import { btn, cn, iconBtn } from '../../utils/ui';
 
 export const ADMIN_MENU = [
-  { to: '/admin', label: 'Dashboard', icon: FiGrid, end: true },
+  { to: '/admin', label: 'Beranda', icon: FiGrid, end: true },
   { to: '/admin/produk', label: 'Produk', icon: FiPackage },
   { to: '/admin/kategori', label: 'Kategori', icon: FiTag },
-  { to: '/admin/pesanan', label: 'Pesanan Website', icon: FiShoppingCart, badge: 'pending' },
+  { to: '/admin/pesanan', label: 'Pesanan online', icon: FiShoppingCart, badge: 'pending' },
   { to: '/admin/penjualan', label: 'Penjualan', icon: FiShoppingBag },
-  { to: '/admin/belanja', label: 'Belanja Bahan Baku', icon: FiTruck },
-  { to: '/admin/bahan', label: 'Bahan Baku', icon: FiLayers },
-  { to: '/admin/laporan/penjualan', label: 'Laporan Penjualan', icon: FiBarChart2 },
-  { to: '/admin/laporan/belanja', label: 'Laporan Belanja', icon: FiFileText },
-  { to: '/admin/ulasan', label: 'Ulasan & Sentimen', icon: FiMessageSquare },
-  { to: '/admin/kegiatan', label: 'Kelola Kegiatan', icon: FiCalendar },
-  { to: '/admin/konten', label: 'Kelola Konten', icon: FiEdit },
-  { to: '/admin/pesan', label: 'Pesan Masuk', icon: FiMail },
+  { to: '/admin/belanja', label: 'Belanja bahan', icon: FiTruck },
+  { to: '/admin/bahan', label: 'Bahan baku', icon: FiLayers },
+  { to: '/admin/laporan/penjualan', label: 'Laporan penjualan', icon: FiBarChart2 },
+  { to: '/admin/laporan/belanja', label: 'Laporan belanja', icon: FiFileText },
+  { to: '/admin/ulasan', label: 'Ulasan', icon: FiMessageSquare },
+  { to: '/admin/kegiatan', label: 'Kegiatan', icon: FiCalendar },
+  { to: '/admin/konten', label: 'Konten toko', icon: FiEdit },
+  { to: '/admin/pesan', label: 'Pesan masuk', icon: FiMail },
 ];
 
 /** Admin Drawer Menu (Figma) – drawer di mobile, sidebar tetap di desktop. */
@@ -47,7 +47,7 @@ export default function SidebarAdmin({ open, onClose, pending = 0, user, onLogou
             <small className="block truncate text-[10.5px] text-muted">{user?.email}</small>
           </div>
         </div>
-        <p className="-mb-1 text-[9.5px] font-bold tracking-[0.8px] text-subtle">MENU ADMIN</p>
+        <p className="-mb-1 text-[9.5px] font-bold tracking-[0.8px] text-subtle">Menu</p>
         <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1">
           {ADMIN_MENU.map(({ to, label, icon: Icon, end, badge }) => (
             <NavLink
@@ -66,7 +66,7 @@ export default function SidebarAdmin({ open, onClose, pending = 0, user, onLogou
         </nav>
         <div className="flex flex-col gap-2">
           <a href="/" target="_blank" rel="noreferrer" className={btn('outline', 'md', 'h-[42px] justify-start')}>
-            <FiGlobe /> Lihat Website
+            <FiGlobe /> Lihat toko
           </a>
           <button type="button" className={btn('dangerSoft', 'md', 'h-[42px]')} onClick={() => onLogout()}>
             <FiLogOut /> Keluar

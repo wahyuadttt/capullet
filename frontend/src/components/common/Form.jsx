@@ -29,7 +29,7 @@ export function QuantityInput({ value, onChange, min = 1, max = 99, size }) {
   const btnCls = cn('grid place-items-center border-0 text-navy disabled:cursor-not-allowed disabled:opacity-35', lg ? 'h-10 w-10 text-base' : 'h-[26px] w-7 text-[13px]');
   return (
     <div className="inline-flex items-center overflow-hidden rounded-[14px] border border-line-2 bg-white">
-      <button type="button" className={cn(btnCls, 'bg-transparent')} onClick={() => set(value - 1)} disabled={value <= min} aria-label="Kurangi">
+      <button type="button" className={cn(btnCls, 'bg-transparent')} onClick={() => set(value - 1)} disabled={value <= min} aria-label="Kurangi jumlah">
         <FiMinus />
       </button>
       <input
@@ -42,7 +42,7 @@ export function QuantityInput({ value, onChange, min = 1, max = 99, size }) {
         aria-label="Jumlah"
         className={cn('[appearance:textfield] border-0 bg-transparent p-0 text-center font-bold outline-none', lg ? 'h-10 w-11 text-sm' : 'h-[26px] w-[26px] text-xs')}
       />
-      <button type="button" className={cn(btnCls, 'rounded-[13px] bg-sky', lg && 'rounded-[14px]')} onClick={() => set(value + 1)} disabled={value >= max} aria-label="Tambah">
+      <button type="button" className={cn(btnCls, 'rounded-[13px] bg-sky', lg && 'rounded-[14px]')} onClick={() => set(value + 1)} disabled={value >= max} aria-label="Tambah jumlah">
         <FiPlus />
       </button>
     </div>
@@ -80,7 +80,7 @@ export function StarInput({ value, onChange }) {
           <FiStar />
         </button>
       ))}
-      <span className="ml-2 text-[11px] text-subtle">{STAR_LABELS[shown] || 'Pilih rating'}</span>
+      <span className="ml-2 text-[11px] text-subtle">{STAR_LABELS[shown] || 'Ketuk bintang untuk menilai'}</span>
     </div>
   );
 }

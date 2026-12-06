@@ -22,7 +22,7 @@ export default function Footer() {
             <span>{content.address}</span>
           </div>
           <div className="flex gap-2">
-            <a href={waLink(`Halo ${STORE.name}, saya mau bertanya.`, content.whatsapp)} target="_blank" rel="noreferrer" aria-label="WhatsApp" className={social}>
+            <a href={waLink(`Halo ${STORE.name}, saya mau tanya.`, content.whatsapp)} target="_blank" rel="noreferrer" aria-label="WhatsApp" className={social}>
               <FiMessageCircle />
             </a>
             <a href={`https://instagram.com/${content.instagram}`} target="_blank" rel="noreferrer" aria-label="Instagram" className={social}>
@@ -42,14 +42,14 @@ export default function Footer() {
           ))}
         </div>
         <div className="hidden flex-col gap-2.5 text-[13px] lg:flex">
-          <h4 className="mb-1 text-sm font-bold text-white">Jam Operasional</h4>
+          <h4 className="mb-1 text-sm font-bold text-white">Jam buka</h4>
           {content.hours.map((h) => (
             <span key={h.day}>
               {h.day}: {h.time}
             </span>
           ))}
           <Link to="/keranjang" className="text-foot hover:text-white">
-            Keranjang Saya
+            Keranjang
           </Link>
         </div>
         <p className="border-t border-white/12 pt-2.5 text-[10px] text-subtle lg:col-span-full lg:text-xs">© {new Date().getFullYear()} Capullet. All rights reserved.</p>

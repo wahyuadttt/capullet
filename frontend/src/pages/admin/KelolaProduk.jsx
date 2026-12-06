@@ -43,19 +43,19 @@ export default function ProductsAdminPage() {
     <>
       <PageHeader
         crumbs={[{ label: 'Produk' }]}
-        title="Manajemen Produk"
-        subtitle={`${total} produk terdaftar`}
+        title="Produk"
+        subtitle={`${total} produk`}
         actions={
           <Link to="/admin/produk/tambah" className={btn('dark', 'md', 'h-9 rounded-[10px]')}>
-            <FiPlus /> Tambah
+            <FiPlus /> Tambah produk
           </Link>
         }
       />
 
       <div className={adminTools}>
         <div className="flex flex-1 gap-2 lg:max-w-[440px]">
-          <SearchBox value={filters.search} onChange={(v) => setFilters({ ...filters, search: v })} placeholder="Cari Produk..." />
-          <button type="button" className={squareBtn()} onClick={() => setFilterOpen(true)} aria-label="Filter">
+          <SearchBox value={filters.search} onChange={(v) => setFilters({ ...filters, search: v })} placeholder="Cari produk…" />
+          <button type="button" className={squareBtn()} onClick={() => setFilterOpen(true)} aria-label="Saring">
             <FiFilter />
             {activeCount > 0 && <span className={countPill}>{activeCount}</span>}
           </button>
@@ -66,7 +66,7 @@ export default function ProductsAdminPage() {
         <span>
           Menampilkan <strong>{products.data?.length ?? 0} produk</strong>
         </span>
-        <SortSelect value={filters.sort} onChange={(sort) => setFilters({ ...filters, sort })} extraOptions={[{ value: 'stock_asc', label: 'Stok Tersedikit' }]} />
+        <SortSelect value={filters.sort} onChange={(sort) => setFilters({ ...filters, sort })} extraOptions={[{ value: 'stock_asc', label: 'Stok paling sedikit' }]} />
       </div>
 
       {products.loading && !products.data ? (
@@ -74,7 +74,7 @@ export default function ProductsAdminPage() {
       ) : products.error ? (
         <ErrorState error={products.error} onRetry={products.reload} />
       ) : products.data.length === 0 ? (
-        <EmptyState icon={FiPackage} title="Produk tidak ditemukan" text="Ubah kata kunci/filter atau tambahkan produk baru." />
+        <EmptyState icon={FiPackage} title="Produk tidak ditemukan" text="Coba kata lain atau tambah produk." />
       ) : (
         <div className={listGrid}>
           {products.data.map((p) => (
@@ -88,7 +88,7 @@ export default function ProductsAdminPage() {
                     <span className={eyebrow}>{p.categoryName}</span>
                     {p.isBestSeller && (
                       <span className="inline-flex items-center gap-[3px] rounded-[10px] bg-[#fff3cc] px-[7px] py-[3px] text-[9px] font-bold text-[#a46b00]">
-                        <FiStar className="fill-current" /> Best Seller
+                        <FiStar className="fill-current" /> Terlaris
                       </span>
                     )}
                   </div>
@@ -102,14 +102,14 @@ export default function ProductsAdminPage() {
                       )}
                     >
                       <span className="size-1.5 rounded-full bg-current" />
-                      {!p.isActive ? 'Tidak tersedia' : p.stock === 0 ? 'Stok habis' : 'Tersedia'} · Stok {p.stock}
+                      {!p.isActive ? 'Disembunyikan' : p.stock === 0 ? 'Stok habis' : 'Tersedia'} · Stok {p.stock}
                     </span>
                   </div>
                 </div>
               </div>
               <div className="flex gap-2">
                 <Link to={`/admin/produk/${p.id}/edit`} className={itemBtn('soft')}>
-                  <FiEdit2 /> Edit
+                  <FiEdit2 /> Ubah
                 </Link>
                 <button type="button" className={itemBtn('dangerSoft')} onClick={() => setDeleting(p)}>
                   <FiTrash2 /> Hapus
@@ -122,12 +122,12 @@ export default function ProductsAdminPage() {
 
       <Modal
         open={filterOpen}
-        title="Filter Produk"
+        title="Saring produk"
         onClose={() => setFilterOpen(false)}
         footer={
           <>
             <button type="button" className={btn('soft')} onClick={() => setFilters({ ...EMPTY_FILTERS, search: filters.search, sort: filters.sort, category: filters.category })}>
-              Reset
+              Atur ulang
             </button>
             <button type="button" className={btn('dark')} onClick={() => setFilterOpen(false)}>
               Terapkan
@@ -140,9 +140,9 @@ export default function ProductsAdminPage() {
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Hapus produk?"
-        message={`"${deleting?.name}" beserta ulasannya akan dihapus permanen. Riwayat penjualan tetap tersimpan.`}
-        confirmText="Ya, hapus"
+        title="Hapus produk ini?"
+        message={`"${deleting?.name}" dan ulasannya akan hilang. Riwayat penjualan tetap aman.`}
+        confirmText="Hapus"
         onConfirm={handleDelete}
         onClose={() => setDeleting(null)}
       />

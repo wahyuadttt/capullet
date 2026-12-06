@@ -4,7 +4,7 @@ import { formatRupiah, formatRupiahShort } from '../../utils/format';
 /**
  * Grafik batang satu seri.
  * - mode default: sumbu Y + grid samar (laporan).
- * - mode `compact`: gaya "Trend Penjualan" di Figma – tanpa sumbu Y, nilai (ribu Rp) di atas batang,
+ * - mode `compact`: gaya "Tren penjualan" di Figma – tanpa sumbu Y, nilai (ribu Rp) di atas batang,
  *   batang terakhir (hari ini) berwarna gelap, hari tanpa transaksi tampil sebagai garis tipis.
  * data: [{ date: 'YYYY-MM-DD', total: number, ... }]
  */

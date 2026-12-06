@@ -9,11 +9,11 @@ export default function NotFoundPage() {
     <Page>
       <EmptyState
         icon={FiCompass}
-        title="Halaman tidak ditemukan"
-        text="Alamat yang Anda buka tidak tersedia atau sudah dipindahkan."
+        title="Halaman tidak ada"
+        text="Mungkin tautannya salah atau sudah dipindah."
         action={
           <Link to="/" className={btn('dark')}>
-            Ke Beranda
+            Ke beranda
           </Link>
         }
       />

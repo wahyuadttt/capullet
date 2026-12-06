@@ -34,7 +34,7 @@ export default function BelanjaBahanBaku() {
   const handleDelete = async () => {
     try {
       await purchaseApi.remove(deleting.id);
-      toast.success('Data belanja dihapus');
+      toast.success('Belanja dihapus');
       purchases.reload();
     } catch (err) {
       toast.error(err.message);
@@ -46,23 +46,23 @@ export default function BelanjaBahanBaku() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: 'Belanja Bahan Baku' }]}
-        title="Belanja Bahan Baku"
-        subtitle="Catat pembelian bahan baku per transaksi"
+        crumbs={[{ label: 'Belanja bahan' }]}
+        title="Belanja bahan"
+        subtitle="Catat setiap pembelian bahan"
         actions={
           <>
             <Link to="/admin/bahan" className={btn('soft', 'md', 'h-9 rounded-[10px]')}>
               <FiLayers /> Bahan Baku
             </Link>
             <button type="button" className={btn('dark', 'md', 'h-9 rounded-[10px]')} onClick={() => setEditing({})}>
-              <FiPlus /> Tambah
+              <FiPlus /> Catat belanja
             </button>
           </>
         }
       />
       <div className="mb-3 flex flex-col gap-2">
         <div className="lg:max-w-[440px]">
-          <SearchBox value={search} onChange={setSearch} placeholder="Cari bahan atau catatan..." />
+          <SearchBox value={search} onChange={setSearch} placeholder="Cari bahan…" />
         </div>
         <DateRangeFilter value={range} onChange={setRange} allowEmpty />
       </div>
@@ -73,7 +73,7 @@ export default function BelanjaBahanBaku() {
           error={purchases.error}
           onRetry={purchases.reload}
           rows={list}
-          empty={<EmptyState icon={FiTruck} title="Belum ada data belanja" text="Catat pembelian bahan baku pertama Anda." />}
+          empty={<EmptyState icon={FiTruck} title="Belum ada belanja" text="Catat belanja bahan pertamamu." />}
           columns={[
             { key: 'date', label: 'Tanggal', render: (p) => <CellStack title={formatDate(p.date)} sub={`Belanja #${p.id}`} /> },
             { key: 'items', label: 'Bahan', render: (p) => <CellStack title={itemsLabel(p)} sub={p.note} /> },
@@ -115,9 +115,9 @@ export default function BelanjaBahanBaku() {
       )}
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Hapus data belanja?"
-        message={`Belanja tanggal ${deleting ? formatDate(deleting.date) : ''} (${formatRupiah(deleting?.total || 0)}) akan dihapus.`}
-        confirmText="Ya, hapus"
+        title="Hapus belanja ini?"
+        message={`Belanja tanggal ${deleting ? formatDate(deleting.date) : ''} (${formatRupiah(deleting?.total || 0)}) akan dihapus dan tidak bisa dikembalikan.`}
+        confirmText="Hapus"
         onConfirm={handleDelete}
         onClose={() => setDeleting(null)}
       />
@@ -149,10 +149,10 @@ function PurchaseForm({ purchase, onClose, onSaved }) {
     e.preventDefault();
     const items = form.items.filter((it) => it.materialId);
     const errs = {};
-    if (!form.date) errs.date = 'Tanggal wajib diisi';
-    if (!items.length) errs.items = 'Tambahkan minimal 1 bahan';
-    else if (items.some((it) => !(Number(it.qty) > 0))) errs.items = 'Jumlah bahan harus lebih dari 0';
-    else if (items.some((it) => it.unitPrice === '' || !(Number(it.unitPrice) >= 0))) errs.items = 'Harga satuan wajib diisi';
+    if (!form.date) errs.date = 'Pilih tanggal belanja';
+    if (!items.length) errs.items = 'Tambah minimal 1 bahan';
+    else if (items.some((it) => !(Number(it.qty) > 0))) errs.items = 'Jumlah harus lebih dari 0';
+    else if (items.some((it) => it.unitPrice === '' || !(Number(it.unitPrice) >= 0))) errs.items = 'Isi harga satuan';
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setSaving(true);
@@ -160,7 +160,7 @@ function PurchaseForm({ purchase, onClose, onSaved }) {
       const payload = { date: form.date, note: form.note, items: items.map((it) => ({ materialId: Number(it.materialId), qty: Number(it.qty), unitPrice: Number(it.unitPrice) })) };
       if (isEdit) await purchaseApi.update(purchase.id, payload);
       else await purchaseApi.create(payload);
-      toast.success(isEdit ? 'Data belanja diperbarui' : 'Belanja bahan baku dicatat');
+      toast.success(isEdit ? 'Belanja diperbarui' : 'Belanja dicatat');
       onSaved();
     } catch (err) {
       setErrors(err.errors || {});
@@ -174,7 +174,7 @@ function PurchaseForm({ purchase, onClose, onSaved }) {
     <Modal
       open
       size="lg"
-      title={isEdit ? `Edit Belanja #${purchase.id}` : 'Catat Belanja Bahan Baku'}
+      title={isEdit ? `Ubah belanja #${purchase.id}` : 'Catat belanja'}
       onClose={onClose}
       footer={
         <>
@@ -192,19 +192,19 @@ function PurchaseForm({ purchase, onClose, onSaved }) {
     >
       <form id="purchase-form" onSubmit={submit} noValidate>
         <div className="grid gap-x-3 sm:grid-cols-[180px_1fr]">
-          <Field label="Tanggal Belanja" error={errors.date} htmlFor="pf-date">
+          <Field label="Tanggal" error={errors.date} htmlFor="pf-date">
             <input className={inputCls} id="pf-date" type="date" value={form.date} max={toDateKey()} onChange={(e) => set('date', e.target.value)} />
           </Field>
-          <Field label="Catatan" hint="Opsional, mis. nama toko / pemasok" error={errors.note} htmlFor="pf-note">
+          <Field label="Catatan" hint="Opsional, mis. nama toko" error={errors.note} htmlFor="pf-note">
             <input className={inputCls} id="pf-note" value={form.note} onChange={(e) => set('note', e.target.value)} />
           </Field>
         </div>
-        <Field label="Bahan yang dibeli" error={errors.items}>
+        <Field label="Bahan dibeli" error={errors.items}>
           <div className="flex flex-col gap-2.5">
             <div className="hidden grid-cols-[1fr_96px_130px_36px] gap-2 text-[10px] font-semibold text-subtle sm:grid">
               <span>Bahan baku</span>
               <span>Jumlah</span>
-              <span>Harga per satuan</span>
+              <span>Harga satuan</span>
               <span />
             </div>
             {form.items.map((it, i) => {
@@ -218,7 +218,7 @@ function PurchaseForm({ purchase, onClose, onSaved }) {
                     onChange={(e) => setItem(i, { materialId: e.target.value, unitPrice: it.unitPrice === '' ? materialMap[e.target.value]?.avgPrice ?? '' : it.unitPrice })}
                     aria-label="Bahan baku"
                   >
-                    <option value="">— Pilih bahan —</option>
+                    <option value="">Pilih bahan</option>
                     {options.map((x) => (
                       <option key={x.id} value={x.id} disabled={used.has(String(x.id)) && String(x.id) !== it.materialId}>
                         {x.name} ({x.unit})
@@ -235,15 +235,15 @@ function PurchaseForm({ purchase, onClose, onSaved }) {
                     min="0"
                     value={it.unitPrice}
                     onChange={(e) => setItem(i, { unitPrice: e.target.value })}
-                    placeholder="Harga per satuan"
-                    aria-label="Harga per satuan"
+                    placeholder="Harga satuan"
+                    aria-label="Harga satuan"
                   />
                   <button
                     type="button"
                     className="col-start-3 row-start-1 grid size-9 place-items-center rounded-full border-0 bg-transparent text-subtle hover:bg-danger-soft hover:text-danger disabled:opacity-40 sm:col-start-auto sm:row-start-auto"
                     onClick={() => set('items', form.items.filter((_, idx) => idx !== i))}
                     disabled={form.items.length === 1}
-                    aria-label="Hapus baris"
+                    aria-label="Hapus bahan ini"
                   >
                     <FiTrash2 />
                   </button>
@@ -256,7 +256,7 @@ function PurchaseForm({ purchase, onClose, onSaved }) {
                 <FiPlus /> Tambah bahan
               </button>
               <span className="text-[10.5px] text-subtle">
-                Bahan belum ada? Tambahkan di <Link to="/admin/bahan" className="font-semibold text-link">Bahan Baku</Link>.
+                Bahan belum ada? Tambah di <Link to="/admin/bahan" className="font-semibold text-link">Bahan Baku</Link>.
               </span>
             </div>
           </div>

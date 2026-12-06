@@ -44,10 +44,10 @@ export const DEFAULT_CONTENT = {
     { q: 'Apakah semua produk Capullet halal?', a: 'Ya, seluruh produk Capullet 100% halal, dibuat homemade dengan bahan premium.' },
     {
       q: 'Bagaimana cara memesan?',
-      a: 'Pilih produk di Katalog, masukkan ke keranjang, isi data pemesan, lalu tekan “Kirim Pesanan ke WhatsApp”. Admin akan mengonfirmasi pesanan Anda.',
+      a: 'Pilih produk di Katalog, masukkan ke keranjang, isi data pemesan, lalu ketuk “Pesan via WhatsApp”. Admin akan mengonfirmasi pesananmu.',
     },
     { q: 'Metode pembayaran apa saja yang tersedia?', a: 'Kami menerima QRIS, transfer bank, dan cash saat pengambilan.' },
-    { q: 'Kapan jam operasional Capullet?', a: 'Senin – Sabtu pukul 08.00 – 17.00 WITA. Hari Minggu tutup.' },
+    { q: 'Kapan jam operasional Capullet?', a: 'Senin–Sabtu, 08.00–17.00 WITA. Minggu tutup.' },
   ],
 };
 
@@ -56,7 +56,7 @@ export const ASSET_BASE = env.VITE_ASSET_URL || '';
 export const assetUrl = (path) => (!path || /^(https?:|data:|blob:)/.test(path) ? path : `${ASSET_BASE}${path}`);
 
 export const ORDER_STATUS = {
-  pending: { label: 'Pending', tone: 'warning' },
+  pending: { label: 'Menunggu', tone: 'warning' },
   dikonfirmasi: { label: 'Dikonfirmasi', tone: 'info' },
   diproses: { label: 'Diproses', tone: 'dark' },
   dikirim: { label: 'Dikirim', tone: 'purple' },
@@ -66,13 +66,13 @@ export const ORDER_STATUS = {
 
 export const PAYMENT_METHODS = {
   qris: 'QRIS',
-  transfer: 'Transfer Bank',
-  cash: 'Cash',
+  transfer: 'Transfer bank',
+  cash: 'Tunai',
 };
 
 export const DELIVERY_METHODS = {
-  pickup: 'Ambil Sendiri',
-  kurir: 'Pesan Kurir',
+  pickup: 'Ambil sendiri',
+  kurir: 'Kurir',
 };
 
 /** Saran satuan bahan baku (boleh diisi bebas) */
@@ -81,9 +81,9 @@ export const UNITS = ['kg', 'gram', 'liter', 'ml', 'butir', 'ikat', 'pak', 'jar'
 export const SORT_OPTIONS = [
   { value: 'popular', label: 'Terpopuler' },
   { value: 'newest', label: 'Terbaru' },
-  { value: 'rating', label: 'Rating Tertinggi' },
-  { value: 'price_asc', label: 'Harga Terendah' },
-  { value: 'price_desc', label: 'Harga Tertinggi' },
+  { value: 'rating', label: 'Rating tertinggi' },
+  { value: 'price_asc', label: 'Termurah' },
+  { value: 'price_desc', label: 'Termahal' },
   { value: 'name_asc', label: 'Nama A–Z' },
 ];
 

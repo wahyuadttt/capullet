@@ -24,7 +24,7 @@ export default function ActivitiesPage() {
 
   return (
     <Page>
-      <PageHead title="Kegiatan Kami" subtitle="Pengalaman rasa terbaik Capullet di setiap kegiatan." />
+      <PageHead title="Kegiatan" subtitle="Temui Capullet di berbagai acara" />
 
       <div className={cn('mb-3 flex gap-2 overflow-x-auto', noScrollbar)}>
         {FILTERS.map((f) => (
@@ -39,7 +39,7 @@ export default function ActivitiesPage() {
       ) : error ? (
         <ErrorState error={error} onRetry={reload} />
       ) : data.length === 0 ? (
-        <EmptyState icon={FiCalendar} title="Belum ada kegiatan" text="Nantikan kegiatan Capullet berikutnya." />
+        <EmptyState icon={FiCalendar} title="Belum ada kegiatan" text="Nantikan acara berikutnya, ya!" />
       ) : (
         <div className="grid grid-cols-2 items-start gap-2.5 sm:grid-cols-3 lg:gap-5">
           {data.map((a) => (
@@ -49,7 +49,7 @@ export default function ActivitiesPage() {
       )}
 
       <Section>
-        <SectionHead title="Sorotan Galeri" subtitle="Momen Capullet bersama pelanggan." />
+        <SectionHead title="Galeri" subtitle="Momen bersama pembeli" />
         <div className={hScroll}>
           {[...(data || []).map((a) => assetUrl(a.image)).filter(Boolean), ...EXTRA_GALLERY].map((src) => (
             <img key={src} src={src} alt="Galeri kegiatan Capullet" loading="lazy" className="h-24 w-[132px] rounded-xl object-cover lg:h-40 lg:w-[220px]" />
@@ -58,9 +58,9 @@ export default function ActivitiesPage() {
       </Section>
 
       <Section>
-        <CtaCard icon={FiUsers} title="Ingin berkolaborasi?" text="Kami terbuka untuk setiap peluang kerja sama dan cita rasa baru. Ayo mulai sekarang!">
+        <CtaCard icon={FiUsers} title="Mau kerja sama?" text="Kami terbuka untuk kolaborasi dan rasa baru.">
           <Link to="/kontak" className={ctaBtn('primary') + ' flex-none px-[18px]'}>
-            Hubungi Kami <FiArrowRight />
+            Chat kami <FiArrowRight />
           </Link>
         </CtaCard>
       </Section>

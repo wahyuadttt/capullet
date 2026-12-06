@@ -13,7 +13,7 @@ import { CtaCard, Page, PageHead, Section, ctaBtn } from '../../components/custo
 import { btn, countPill, productGrid, squareBtn } from '../../utils/ui';
 import { waLink } from '../../utils/formatLinkWhatsApp';
 
-/** Use case: Lihat Produk (+ extend Search, Filter, Sort) – halaman "Katalog Kami". */
+/** Use case: Lihat Produk (+ extend Search, Filter, Sort) – halaman "Katalog". */
 export default function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [filterOpen, setFilterOpen] = useState(false);
@@ -75,12 +75,12 @@ export default function ProductsPage() {
 
   return (
     <Page>
-      <PageHead title="Katalog Kami" subtitle="Semua camilan favorit dalam satu tempat!" />
+      <PageHead title="Katalog" subtitle="Semua camilan favorit dalam satu tempat!" />
 
       <div className="lg:flex lg:items-center lg:gap-4">
         <div className="flex gap-2 lg:w-[380px] lg:shrink-0">
           <SearchBox value={searchInput} onChange={setSearchInput} />
-          <button type="button" className={squareBtn()} onClick={() => setFilterOpen(true)} aria-label="Filter produk">
+          <button type="button" className={squareBtn()} onClick={() => setFilterOpen(true)} aria-label="Saring">
             <FiFilter />
             {activeCount > 0 && <span className={countPill}>{activeCount}</span>}
           </button>
@@ -110,11 +110,11 @@ export default function ProductsPage() {
       ) : products.data.length === 0 ? (
         <EmptyState
           icon={FiSearch}
-          title="Produk tidak ditemukan"
-          text="Coba kata kunci lain atau atur ulang filter."
+          title="Camilan tidak ditemukan"
+          text="Coba kata lain atau hapus saringan."
           action={
             <button type="button" className={btn('outline', 'sm')} onClick={reset}>
-              Reset pencarian
+              Hapus pencarian
             </button>
           }
         />
@@ -127,7 +127,7 @@ export default function ProductsPage() {
       )}
 
       <Section>
-        <CtaCard title="Siap untuk memesan?" text="Jangan tunda kelezatannya! Hubungi kami via WhatsApp atau Instagram untuk pemesanan.">
+        <CtaCard title="Siap pesan?" text="Pesan lewat WhatsApp atau Instagram.">
           <a href={waLink(`Halo ${STORE.name}, saya mau pesan.`, content.whatsapp)} target="_blank" rel="noreferrer" className={ctaBtn('primary')}>
             <FiMessageCircle /> WhatsApp
           </a>
@@ -139,12 +139,12 @@ export default function ProductsPage() {
 
       <Modal
         open={filterOpen}
-        title="Filter Produk"
+        title="Saring produk"
         onClose={() => setFilterOpen(false)}
         footer={
           <>
             <button type="button" className={btn('soft')} onClick={reset}>
-              Reset
+              Atur ulang
             </button>
             <button type="button" className={btn('dark')} onClick={() => setFilterOpen(false)}>
               Tampilkan {products.data?.length ?? ''} produk

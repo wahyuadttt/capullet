@@ -27,7 +27,7 @@ export default function EventCard({ activity, compact = false, onOpen }) {
         <p className={cn('text-[10.5px] leading-[14px] text-muted lg:text-[13px] lg:leading-[19px]', compact ? 'line-clamp-3' : 'line-clamp-5')}>{activity.description}</p>
         {!compact && (
           <span className="mt-auto inline-flex items-center gap-1 pt-1 text-[11px] font-bold lg:text-[13px]">
-            Baca Selengkapnya <FiArrowRight />
+            Selengkapnya <FiArrowRight />
           </span>
         )}
       </div>

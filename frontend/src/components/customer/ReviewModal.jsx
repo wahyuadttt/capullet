@@ -7,7 +7,7 @@ import { useToast } from '../common/ToastContext';
 import { btn, inputCls, selectCls } from '../../utils/ui';
 
 /**
- * Use case: Buat Ulasan – modal "Beri Ulasan" di beranda.
+ * Use case: Buat Ulasan – modal "Tulis ulasan" di beranda.
  * Jika `productId` diberikan, pilihan produk disembunyikan (dipakai di halaman detail).
  */
 export default function ReviewModal({ open, onClose, onCreated, productId }) {
@@ -25,15 +25,15 @@ export default function ReviewModal({ open, onClose, onCreated, productId }) {
     e.preventDefault();
     const target = productId || form.productId;
     const errs = {};
-    if (!form.name.trim()) errs.name = 'Nama wajib diisi';
-    if (!form.rating) errs.rating = 'Pilih rating bintang';
-    if (form.comment.trim().length < 5) errs.comment = 'Tulis ulasan minimal 5 karakter';
+    if (!form.name.trim()) errs.name = 'Isi nama kamu';
+    if (!form.rating) errs.rating = 'Ketuk bintang untuk memberi nilai';
+    if (form.comment.trim().length < 5) errs.comment = 'Ulasan minimal 5 huruf';
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setSaving(true);
     try {
       await reviewApi.create(target || null, { name: form.name, profile: form.profile, rating: form.rating, comment: form.comment });
-      toast.success('Terima kasih! Ulasan Anda sudah terkirim.');
+      toast.success('Ulasan terkirim. Terima kasih!');
       setForm({ name: '', profile: '', productId: '', rating: 0, comment: '' });
       onCreated?.();
       onClose();
@@ -48,7 +48,7 @@ export default function ReviewModal({ open, onClose, onCreated, productId }) {
   return (
     <Modal
       open={open}
-      title="Beri Ulasan"
+      title="Tulis ulasan"
       onClose={onClose}
       footer={
         <>
@@ -56,7 +56,7 @@ export default function ReviewModal({ open, onClose, onCreated, productId }) {
             Batal
           </button>
           <button type="submit" form="review-form" className={btn('dark')} disabled={saving}>
-            {saving ? 'Mengirim…' : 'Kirim Ulasan'}
+            {saving ? 'Mengirim…' : 'Kirim ulasan'}
           </button>
         </>
       }
@@ -65,16 +65,16 @@ export default function ReviewModal({ open, onClose, onCreated, productId }) {
         <Field label="Rating" required error={errors.rating}>
           <StarInput value={form.rating} onChange={(v) => set('rating', v)} />
         </Field>
-        <Field label="Nama Anda" required error={errors.name} htmlFor="rv-name">
-          <input className={inputCls} id="rv-name" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Masukkan nama Anda" maxLength={100} />
+        <Field label="Nama" required error={errors.name} htmlFor="rv-name">
+          <input className={inputCls} id="rv-name" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Nama kamu" maxLength={100} />
         </Field>
-        <Field label="Keterangan" hint="Opsional, mis. Pelanggan setia, Mahasiswa" error={errors.profile} htmlFor="rv-profile">
+        <Field label="Status (opsional)" hint="Mis. Pelanggan setia" error={errors.profile} htmlFor="rv-profile">
           <input className={inputCls} id="rv-profile" value={form.profile} onChange={(e) => set('profile', e.target.value)} maxLength={100} />
         </Field>
         {!productId && (
-          <Field label="Produk" hint="Kosongkan untuk ulasan umum tentang Capullet" error={errors.productId} htmlFor="rv-product">
+          <Field label="Produk" hint="Biarkan kosong untuk ulasan umum" error={errors.productId} htmlFor="rv-product">
             <select className={selectCls} id="rv-product" value={form.productId} onChange={(e) => set('productId', e.target.value)}>
-              <option value="">Ulasan umum (semua produk)</option>
+              <option value="">Ulasan umum</option>
               {(products.data || []).map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -90,7 +90,7 @@ export default function ReviewModal({ open, onClose, onCreated, productId }) {
             rows={4}
             value={form.comment}
             onChange={(e) => set('comment', e.target.value)}
-            placeholder="Bagaimana rasa, kemasan, dan pelayanannya?"
+            placeholder="Gimana rasa dan kemasannya?"
             maxLength={500}
           />
         </Field>

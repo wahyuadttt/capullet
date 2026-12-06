@@ -38,16 +38,16 @@ export default function KelolaKategori() {
     <>
       <PageHeader
         crumbs={[{ label: 'Kategori' }]}
-        title="Manajemen Kategori"
+        title="Kategori"
         subtitle="Kategori produk Capullet"
         actions={
           <button type="button" className={btn('dark', 'md', 'h-9 rounded-[10px]')} onClick={() => setEditing({})}>
-            <FiPlus /> Tambah
+            <FiPlus /> Tambah kategori
           </button>
         }
       />
       <div className={adminTools}>
-        <SearchBox value={search} onChange={setSearch} placeholder="Cari Kategori..." />
+        <SearchBox value={search} onChange={setSearch} placeholder="Cari kategori…" />
       </div>
 
       {loading && !data ? (
@@ -55,7 +55,7 @@ export default function KelolaKategori() {
       ) : error ? (
         <ErrorState error={error} onRetry={reload} />
       ) : rows.length === 0 ? (
-        <EmptyState icon={FiTag} title="Kategori tidak ditemukan" text="Tambahkan kategori baru atau ubah kata kunci." />
+        <EmptyState icon={FiTag} title="Kategori tidak ditemukan" text="Coba kata lain atau tambah kategori." />
       ) : (
         <div className={listGrid}>
           {rows.map((c, i) => (
@@ -84,7 +84,7 @@ export default function KelolaKategori() {
               </div>
               <div className="flex gap-2">
                 <button type="button" className={itemBtn('soft')} onClick={() => setEditing(c)}>
-                  <FiEdit2 /> Edit
+                  <FiEdit2 /> Ubah
                 </button>
                 <button type="button" className={itemBtn('dangerSoft')} onClick={() => setDeleting(c)}>
                   <FiTrash2 /> Hapus
@@ -107,13 +107,13 @@ export default function KelolaKategori() {
       )}
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Hapus kategori?"
+        title="Hapus kategori ini?"
         message={
           deleting?.productCount
-            ? `Kategori "${deleting?.name}" masih memiliki ${deleting.productCount} produk. Pindahkan produknya atau nonaktifkan kategori ini.`
-            : `Kategori "${deleting?.name}" akan dihapus permanen.`
+            ? `"${deleting?.name}" masih berisi ${deleting.productCount} produk. Pindahkan produknya dulu atau nonaktifkan kategori.`
+            : `"${deleting?.name}" akan dihapus dan tidak bisa dikembalikan.`
         }
-        confirmText="Ya, hapus"
+        confirmText="Hapus"
         onConfirm={handleDelete}
         onClose={() => setDeleting(null)}
       />
@@ -145,7 +145,7 @@ function CategoryForm({ category, onClose, onSaved }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!form.name.trim()) return setErrors({ name: 'Nama kategori wajib diisi' });
+    if (!form.name.trim()) return setErrors({ name: 'Isi nama kategori' });
     setSaving(true);
     try {
       if (isEdit) await categoryApi.update(category.id, form);
@@ -164,7 +164,7 @@ function CategoryForm({ category, onClose, onSaved }) {
   return (
     <Modal
       open
-      title={isEdit ? 'Edit Kategori' : 'Tambah Kategori'}
+      title={isEdit ? 'Ubah kategori' : 'Kategori baru'}
       onClose={onClose}
       size="sm"
       footer={
@@ -179,13 +179,13 @@ function CategoryForm({ category, onClose, onSaved }) {
       }
     >
       <form id="category-form" onSubmit={submit} noValidate>
-        <Field label="Nama Kategori" error={errors.name} htmlFor="cat-name" hint={slug ? `Slug: ${slug}` : undefined}>
+        <Field label="Nama kategori" error={errors.name} htmlFor="cat-name" hint={slug ? `Slug: ${slug}` : undefined}>
           <input className={inputCls} id="cat-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Mis. Keripik" maxLength={100} autoFocus />
         </Field>
         <Field label="Deskripsi" htmlFor="cat-desc">
-          <textarea className={inputCls} id="cat-desc" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Deskripsi singkat kategori" maxLength={500} />
+          <textarea className={inputCls} id="cat-desc" rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Mis. Camilan renyah siap makan" maxLength={500} />
         </Field>
-        <Field label="Gambar" hint="Tampil di bagian Katalog Kami pada Beranda">
+        <Field label="Foto" hint="Muncul di Beranda">
           <div className="flex items-center gap-3">
             {form.image ? (
               <img src={assetUrl(form.image)} alt="" className="size-14 shrink-0 rounded-xl object-cover" />
@@ -195,7 +195,7 @@ function CategoryForm({ category, onClose, onSaved }) {
               </span>
             )}
             <label className={btn('soft', 'sm', 'cursor-pointer')}>
-              <FiUpload /> {form.image ? 'Ganti' : 'Pilih gambar'}
+              <FiUpload /> {form.image ? 'Ganti foto' : 'Pilih foto'}
               <input type="file" accept="image/*" hidden onChange={onImage} />
             </label>
             {form.image && (

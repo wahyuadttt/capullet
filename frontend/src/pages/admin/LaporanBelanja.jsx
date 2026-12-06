@@ -33,9 +33,9 @@ export default function LaporanBelanja() {
   return (
     <ReportShell
       title="Laporan Belanja"
-      subtitle="Pengeluaran bahan baku per periode"
+      subtitle="Pengeluaran bahan per periode"
       crumb="Laporan Belanja"
-      printTitle="Laporan Belanja Bahan Baku"
+      printTitle="Laporan belanja"
       range={range}
       setRange={setRange}
       onExport={exportCsv}
@@ -48,10 +48,10 @@ export default function LaporanBelanja() {
       ) : (
         <>
           <StatGrid>
-            <StatCard icon={FiShoppingCart} tone="amber" label="Total belanja" value={formatRupiah(data.summary.spending)} />
-            <StatCard icon={FiList} tone="sky" label="Catatan belanja" value={formatNumber(data.summary.transactions)} />
+            <StatCard icon={FiShoppingCart} tone="amber" label="Total" value={formatRupiah(data.summary.spending)} />
+            <StatCard icon={FiList} tone="sky" label="Transaksi" value={formatNumber(data.summary.transactions)} />
             <StatCard icon={FiBox} tone="blue" label="Jenis bahan" value={formatNumber(data.summary.materials)} />
-            <StatCard icon={FiTrendingUp} tone="navy" label="Rata-rata per transaksi" value={formatRupiah(data.summary.avgPerTransaction)} />
+            <StatCard icon={FiTrendingUp} tone="navy" label="Rata² per belanja" value={formatRupiah(data.summary.avgPerTransaction)} />
           </StatGrid>
 
           <div className={cn(cardPad, 'break-inside-avoid')}>
@@ -60,22 +60,22 @@ export default function LaporanBelanja() {
           </div>
 
           <div className={cn(cardPad, 'mt-3')}>
-            <h3 className="mb-3 text-sm font-extrabold">Per bahan baku</h3>
+            <h3 className="mb-3 text-sm font-extrabold">Per bahan</h3>
             <DataTable
               rowKey="materialId"
               rows={data.byMaterial}
               columns={[
                 { key: 'name', label: 'Bahan' },
-                { key: 'count', label: 'Pembelian', align: 'right', render: (m) => `${m.count}×` },
+                { key: 'count', label: 'Dibeli', align: 'right', render: (m) => `${m.count}×` },
                 { key: 'qty', label: 'Jumlah', align: 'right', render: (m) => `${formatNumber(m.qty)} ${m.unit}` },
-                { key: 'avgPrice', label: 'Harga rata-rata', align: 'right', render: (m) => `${formatRupiah(m.avgPrice)}/${m.unit}` },
+                { key: 'avgPrice', label: 'Harga rata²', align: 'right', render: (m) => `${formatRupiah(m.avgPrice)}/${m.unit}` },
                 { key: 'total', label: 'Total', align: 'right', render: (m) => <strong>{formatRupiah(m.total)}</strong> },
               ]}
             />
           </div>
 
           <div className={cn(cardPad, 'mt-3')}>
-            <h3 className="mb-3 text-sm font-extrabold">Rincian belanja</h3>
+            <h3 className="mb-3 text-sm font-extrabold">Rincian</h3>
             <DataTable
               rowKey="key"
               rows={lines}

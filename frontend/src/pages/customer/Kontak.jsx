@@ -30,14 +30,14 @@ export default function Kontak() {
   const open = isOpenNow();
   const content = useContent();
   const contacts = [
-    { title: 'WhatsApp', value: content.phone_display, action: 'Chat', href: waLink(`Halo ${STORE.name}, saya mau bertanya.`, content.whatsapp), icon: FiMessageCircle, tone: 'wa' },
-    { title: 'Instagram', value: `@${content.instagram}`, action: 'Follow', href: `https://instagram.com/${content.instagram}`, icon: FiInstagram, tone: 'ig' },
+    { title: 'WhatsApp', value: content.phone_display, action: 'Chat', href: waLink(`Halo ${STORE.name}, saya mau tanya.`, content.whatsapp), icon: FiMessageCircle, tone: 'wa' },
+    { title: 'Instagram', value: `@${content.instagram}`, action: 'Ikuti', href: `https://instagram.com/${content.instagram}`, icon: FiInstagram, tone: 'ig' },
     { title: 'Email', value: content.email, action: 'Kirim', href: `mailto:${content.email}`, icon: FiMail, tone: 'mail' },
   ];
 
   return (
     <Page>
-      <PageHead title="Hubungi Kami" subtitle="Silakan hubungi kami untuk info dan pemesanan." />
+      <PageHead title="Kontak" subtitle="Tanya atau pesan, kami siap bantu." />
 
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
         <div>
@@ -58,7 +58,7 @@ export default function Kontak() {
 
           <Section>
             <div className={cn(card, 'p-3')}>
-              <CardTitle icon={FiClock} title="Jam Operasional" action={<Badge tone={open ? 'success' : 'danger'} dot={false}>{open ? 'Buka' : 'Tutup'}</Badge>} />
+              <CardTitle icon={FiClock} title="Jam buka" action={<Badge tone={open ? 'success' : 'danger'} dot={false}>{open ? 'Buka' : 'Tutup'}</Badge>} />
               {content.hours.map((h) => (
                 <div key={h.day} className="flex justify-between border-t border-line-3 py-2.5 text-xs">
                   <span className="text-muted">{h.day}</span>
@@ -70,7 +70,7 @@ export default function Kontak() {
         </div>
 
         <Section className="lg:pt-0">
-          <SectionHead title="Lokasi Kami" />
+          <SectionHead title="Lokasi" />
           <div className={cn(card, 'overflow-hidden')}>
             <div className="relative h-40 overflow-hidden bg-[#e2efe5] lg:h-[260px]">
               <iframe
@@ -81,7 +81,7 @@ export default function Kontak() {
                 className="size-full border-0"
               />
               <a href={content.maps_url} target="_blank" rel="noreferrer" className={btn('outline', 'sm', 'absolute right-2.5 bottom-2.5 h-7 rounded-[14px] border-0 text-[11px] shadow-soft')}>
-                <FiNavigation /> Buka Maps
+                <FiNavigation /> Buka di Maps
               </a>
             </div>
             <div className="flex flex-col gap-1.5 p-3">
@@ -120,10 +120,10 @@ function ContactForm() {
   const submit = async (e) => {
     e.preventDefault();
     const errs = {};
-    if (!form.name.trim()) errs.name = 'Nama wajib diisi';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errs.email = 'Email tidak valid';
-    if (form.phone.trim() && !isValidPhone(form.phone)) errs.phone = 'Nomor telepon tidak valid';
-    if (form.message.trim().length < 10) errs.message = 'Pesan minimal 10 karakter';
+    if (!form.name.trim()) errs.name = 'Isi nama kamu';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errs.email = 'Email perlu ada tanda @';
+    if (form.phone.trim() && !isValidPhone(form.phone)) errs.phone = 'Cek lagi nomor WhatsApp-mu';
+    if (form.message.trim().length < 10) errs.message = 'Pesan minimal 10 huruf';
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setSending(true);
@@ -141,13 +141,13 @@ function ContactForm() {
 
   return (
     <Section>
-      <SectionHead title="Kirim Pesan" subtitle="Punya pertanyaan, pesanan untuk acara, atau ajakan kerja sama? Tulis di sini." />
+      <SectionHead title="Kirim pesan" subtitle="Tanya, pesan untuk acara, atau ajak kerja sama." />
       <div className={cn(card, 'p-3.5 lg:p-6')}>
         {sent ? (
           <div className="flex flex-col items-center gap-2 py-6 text-center">
             <FiCheckCircle className="text-3xl text-success" aria-hidden />
             <strong className="text-sm">Pesan terkirim!</strong>
-            <p className="text-xs text-muted">Terima kasih, kami akan membalas melalui email atau WhatsApp Anda.</p>
+            <p className="text-xs text-muted">Kami akan balas lewat email atau WhatsApp.</p>
             <button type="button" className={btn('soft', 'sm', 'mt-1')} onClick={() => setSent(false)}>
               Kirim pesan lain
             </button>
@@ -155,22 +155,22 @@ function ContactForm() {
         ) : (
           <form onSubmit={submit} noValidate className="grid gap-x-4 lg:grid-cols-3">
             <Field label="Nama" error={errors.name} htmlFor="ct-name">
-              <input className={inputCls} id="ct-name" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Nama Anda" maxLength={100} />
+              <input className={inputCls} id="ct-name" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Nama kamu" maxLength={100} />
             </Field>
             <Field label="Email" error={errors.email} htmlFor="ct-email">
               <input className={inputCls} id="ct-email" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} placeholder="nama@email.com" maxLength={100} />
             </Field>
-            <Field label="No. WhatsApp" hint="Opsional" error={errors.phone} htmlFor="ct-phone">
-              <input className={inputCls} id="ct-phone" type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="08xxxxxxxxxx" />
+            <Field label="WhatsApp" hint="Opsional" error={errors.phone} htmlFor="ct-phone">
+              <input className={inputCls} id="ct-phone" type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="0812…" />
             </Field>
             <div className="lg:col-span-3">
               <Field label="Pesan" error={errors.message} htmlFor="ct-message">
-                <textarea className={inputCls} id="ct-message" rows={4} value={form.message} onChange={(e) => set('message', e.target.value)} placeholder="Tulis pesan Anda..." maxLength={2000} />
+                <textarea className={inputCls} id="ct-message" rows={4} value={form.message} onChange={(e) => set('message', e.target.value)} placeholder="Tulis pesanmu…" maxLength={2000} />
               </Field>
             </div>
             <div className="lg:col-span-3 lg:flex lg:justify-end">
               <button type="submit" className={btn('dark', 'lg', 'w-full lg:w-auto lg:min-w-44')} disabled={sending}>
-                <FiSend /> {sending ? 'Mengirim…' : 'Kirim Pesan'}
+                <FiSend /> {sending ? 'Mengirim…' : 'Kirim pesan'}
               </button>
             </div>
           </form>

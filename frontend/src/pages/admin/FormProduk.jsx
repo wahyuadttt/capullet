@@ -103,16 +103,16 @@ export default function FormProduk() {
   const submit = async (e) => {
     e.preventDefault();
     const errs = {};
-    if (!form.name.trim()) errs.name = 'Nama produk wajib diisi';
+    if (!form.name.trim()) errs.name = 'Isi nama produk';
     if (!form.categoryId) errs.categoryId = 'Pilih kategori';
     if (!(Number(form.price) > 0)) errs.price = 'Harga harus lebih dari 0';
-    if (form.stock === '' || Number(form.stock) < 0) errs.stock = 'Stok tidak boleh kosong/negatif';
-    if (form.canFry && !(Number(form.fryPrice) >= 0 && form.fryPrice !== '')) errs.fryPrice = 'Isi harga tambahan goreng';
+    if (form.stock === '' || Number(form.stock) < 0) errs.stock = 'Isi stok (0 atau lebih)';
+    if (form.canFry && !(Number(form.fryPrice) >= 0 && form.fryPrice !== '')) errs.fryPrice = 'Isi biaya goreng';
     const comp = form.composition.filter((c) => c.materialId);
-    if (comp.some((c) => !(Number(c.amount) > 0))) errs.composition = 'Takaran per porsi harus lebih dari 0';
+    if (comp.some((c) => !(Number(c.amount) > 0))) errs.composition = 'Takaran harus lebih dari 0';
     setErrors(errs);
     if (Object.keys(errs).length) {
-      toast.error('Periksa kembali data produk');
+      toast.error('Ada isian yang belum benar');
       return;
     }
     setSaving(true);
@@ -127,7 +127,7 @@ export default function FormProduk() {
       };
       if (isEdit) await productApi.update(id, payload);
       else await productApi.create(payload);
-      toast.success(isEdit ? 'Produk berhasil diperbarui' : 'Produk berhasil ditambahkan');
+      toast.success(isEdit ? 'Produk diperbarui' : 'Produk ditambahkan');
       navigate('/admin/produk');
     } catch (err) {
       setErrors(err.errors || {});
@@ -144,8 +144,8 @@ export default function FormProduk() {
     <>
       <PageHeader
         back="/admin/produk"
-        crumbs={[{ label: 'Produk', to: '/admin/produk' }, { label: isEdit ? 'Edit' : 'Tambah' }]}
-        title={isEdit ? 'Edit Produk' : 'Tambah Produk'}
+        crumbs={[{ label: 'Produk', to: '/admin/produk' }, { label: isEdit ? 'Ubah' : 'Baru' }]}
+        title={isEdit ? 'Ubah produk' : 'Produk baru'}
         subtitle={isEdit ? 'Perbarui data produk' : 'Lengkapi data produk baru'}
       />
 
@@ -162,7 +162,7 @@ export default function FormProduk() {
                     set('image', null);
                     setFileName('');
                   }}
-                  aria-label="Hapus gambar"
+                  aria-label="Hapus foto"
                 >
                   <FiX />
                 </button>
@@ -170,42 +170,42 @@ export default function FormProduk() {
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-2 text-xs text-subtle">
                 <FiImage className="text-3xl" />
-                <span>Belum ada gambar</span>
+                <span>Belum ada foto</span>
               </div>
             )}
           </div>
-          <Field label="Gambar Produk">
+          <Field label="Foto produk">
             <label className="flex min-w-0 cursor-pointer items-center gap-2.5 rounded-xl border border-line-2 p-[5px] text-xs text-subtle">
               <span className={btn('soft', 'md', 'h-[34px] rounded-[9px]')}>
-                <FiUpload /> Pilih File
+                <FiUpload /> Pilih foto
               </span>
-              <span className="truncate">{fileName || 'Tidak ada file yang dipilih'}</span>
+              <span className="truncate">{fileName || 'Belum ada foto'}</span>
               <input type="file" accept="image/*" hidden onChange={onImage} />
             </label>
           </Field>
         </div>
 
         <div className={cn(cardPad, 'lg:row-span-2')}>
-          <Field label="Nama Produk" error={errors.name} htmlFor="pf-name">
-            <input className={inputCls} id="pf-name" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Masukkan nama produk" maxLength={200} />
+          <Field label="Nama produk" error={errors.name} htmlFor="pf-name">
+            <input className={inputCls} id="pf-name" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Mis. Keripik usus pedas" maxLength={200} />
           </Field>
-          <Field label="Bahan Utama" error={errors.mainIngredients} hint="Teks singkat untuk Generator Deskripsi (Gen AI), mis. “Usus ayam, bumbu mustofa”" htmlFor="pf-main">
-            <input className={inputCls} id="pf-main" value={form.mainIngredients} onChange={(e) => set('mainIngredients', e.target.value)} placeholder="Bahan utama produk" maxLength={255} />
+          <Field label="Bahan utama" error={errors.mainIngredients} hint="Dipakai untuk membuat deskripsi otomatis" htmlFor="pf-main">
+            <input className={inputCls} id="pf-main" value={form.mainIngredients} onChange={(e) => set('mainIngredients', e.target.value)} placeholder="Mis. Usus ayam, bumbu mustofa" maxLength={255} />
           </Field>
-          <Field label="Deskripsi Produk" htmlFor="pf-desc">
+          <Field label="Deskripsi" htmlFor="pf-desc">
             <textarea
               className={inputCls}
               id="pf-desc"
               rows={3}
               value={form.description}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value, descriptionByAi: false }))}
-              placeholder="Deskripsi singkat"
+              placeholder="Ceritakan rasa dan keunggulannya"
               maxLength={1000}
             />
           </Field>
           <div className="grid gap-x-3 sm:grid-cols-2">
             <Field label="Harga" error={errors.price} htmlFor="pf-price">
-              <input className={inputCls} id="pf-price" type="number" min="0" step="500" inputMode="numeric" value={form.price} onChange={(e) => set('price', e.target.value)} placeholder="Rp 23.000" />
+              <input className={inputCls} id="pf-price" type="number" min="0" step="500" inputMode="numeric" value={form.price} onChange={(e) => set('price', e.target.value)} placeholder="23000" />
             </Field>
             <Field label="Stok" error={errors.stock} htmlFor="pf-stock">
               <input className={inputCls} id="pf-stock" type="number" min="0" inputMode="numeric" value={form.stock} onChange={(e) => set('stock', e.target.value)} placeholder="100" />
@@ -213,7 +213,7 @@ export default function FormProduk() {
           </div>
           <Field label="Kategori" error={errors.categoryId} htmlFor="pf-cat">
             <select className={selectCls} id="pf-cat" value={form.categoryId} onChange={(e) => set('categoryId', e.target.value)}>
-              <option value="">Pilih Kategori</option>
+              <option value="">Pilih kategori</option>
               {(categories.data || []).map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -221,18 +221,18 @@ export default function FormProduk() {
               ))}
             </select>
           </Field>
-          <Field label="Best Seller">
+          <Field label="Terlaris">
             <YesNo name="bestseller" value={form.isBestSeller} onChange={(v) => set('isBestSeller', v)} />
           </Field>
-          <Field label="Produk Tersedia" hint="Pilih “Tidak” untuk menyembunyikan produk dari katalog.">
+          <Field label="Tampilkan di katalog" hint="Pilih “Tidak” untuk menyembunyikan produk.">
             <YesNo name="active" value={form.isActive} onChange={(v) => set('isActive', v)} />
           </Field>
-          <Field label="Bisa digoreng (Khusus Risol)">
+          <Field label="Bisa digoreng (risol)">
             <YesNo name="canfry" value={form.canFry} onChange={(v) => set('canFry', v)} />
           </Field>
           {form.canFry && (
-            <Field label="Harga Tambahan Goreng" error={errors.fryPrice} htmlFor="pf-fry">
-              <input className={inputCls} id="pf-fry" type="number" min="0" step="500" inputMode="numeric" value={form.fryPrice} onChange={(e) => set('fryPrice', e.target.value)} placeholder="Contoh: 3000" />
+            <Field label="Biaya goreng" error={errors.fryPrice} htmlFor="pf-fry">
+              <input className={inputCls} id="pf-fry" type="number" min="0" step="500" inputMode="numeric" value={form.fryPrice} onChange={(e) => set('fryPrice', e.target.value)} placeholder="3000" />
             </Field>
           )}
         </div>
@@ -247,7 +247,7 @@ export default function FormProduk() {
 
         <div className="fixed inset-x-0 bottom-0 z-[120] flex gap-2.5 border-t border-line bg-bg/95 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] backdrop-blur-sm lg:left-[260px] lg:justify-end lg:pr-7">
           <button type="button" className={btn('soft', 'lg', 'flex-1 lg:min-w-40 lg:flex-none')} onClick={() => navigate('/admin/produk')}>
-            <FiCornerUpLeft /> Kembali
+            <FiCornerUpLeft /> Batal
           </button>
           <button type="submit" className={btn('dark', 'lg', 'flex-[1.6] lg:min-w-40 lg:flex-none')} disabled={saving}>
             <FiSave /> {saving ? 'Menyimpan…' : 'Simpan'}
@@ -268,14 +268,14 @@ function CompositionEditor({ rows, onChange, materials, price, error }) {
 
   return (
     <div className={cn(cardPad, 'lg:col-start-1 lg:row-start-2')}>
-      <CardTitle icon={FiLayers} title="Komposisi Bahan" subtitle="Takaran bahan untuk 1 porsi – dipakai menghitung estimasi biaya & laba" />
+      <CardTitle icon={FiLayers} title="Komposisi" subtitle="Takaran per porsi untuk hitung modal & laba" />
       <div className="flex flex-col gap-2">
         {rows.map((r, i) => {
           const m = map[r.materialId];
           return (
             <div key={i} className="grid grid-cols-[1fr_92px_36px] items-center gap-2">
-              <select className={selectCls} value={r.materialId} onChange={(e) => setRow(i, { materialId: e.target.value })} aria-label="Bahan baku">
-                <option value="">— Pilih bahan —</option>
+              <select className={selectCls} value={r.materialId} onChange={(e) => setRow(i, { materialId: e.target.value })} aria-label="Bahan">
+                <option value="">Pilih bahan</option>
                 {materials
                   .filter((x) => x.isActive || String(x.id) === r.materialId)
                   .map((x) => (
@@ -293,7 +293,7 @@ function CompositionEditor({ rows, onChange, materials, price, error }) {
                   value={r.amount}
                   onChange={(e) => setRow(i, { amount: e.target.value })}
                   placeholder="0"
-                  aria-label="Takaran per porsi"
+                  aria-label="Takaran/porsi"
                 />
                 <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[10px] text-subtle">{m?.unit || ''}</span>
               </div>
@@ -316,16 +316,16 @@ function CompositionEditor({ rows, onChange, materials, price, error }) {
       {rows.some((r) => r.materialId) && (
         <div className="mt-3 rounded-xl bg-bg p-3 text-xs">
           <div className="flex justify-between gap-3">
-            <span className="text-muted">Estimasi biaya bahan / porsi</span>
+            <span className="text-muted">Modal bahan/porsi</span>
             <strong>{formatRupiah(Math.round(cost))}</strong>
           </div>
           {price > 0 && (
             <div className="mt-1 flex justify-between gap-3">
-              <span className="text-muted">Estimasi laba kotor / porsi</span>
+              <span className="text-muted">Laba kotor/porsi</span>
               <strong className={price - cost >= 0 ? 'text-success' : 'text-danger'}>{formatRupiah(Math.round(price - cost))}</strong>
             </div>
           )}
-          {missingPrice && <p className="mt-1.5 text-[10.5px] text-subtle">Bahan yang belum pernah dibeli belum punya harga, jadi belum ikut dihitung.</p>}
+          {missingPrice && <p className="mt-1.5 text-[10.5px] text-subtle">Bahan yang belum pernah dibeli belum dihitung.</p>}
         </div>
       )}
     </div>

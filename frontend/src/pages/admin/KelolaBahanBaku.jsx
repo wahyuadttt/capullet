@@ -28,7 +28,7 @@ export default function KelolaBahanBaku() {
   const handleDelete = async () => {
     try {
       await materialApi.remove(deleting.id);
-      toast.success('Bahan baku dihapus');
+      toast.success('Bahan dihapus');
       materials.reload();
     } catch (err) {
       toast.error(err.message);
@@ -40,18 +40,18 @@ export default function KelolaBahanBaku() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: 'Belanja Bahan Baku', to: '/admin/belanja' }, { label: 'Bahan Baku' }]}
-        title="Bahan Baku"
-        subtitle="Daftar bahan beserta harga rata-rata dari catatan belanja"
+        crumbs={[{ label: 'Belanja Bahan Baku', to: '/admin/belanja' }, { label: 'Bahan baku' }]}
+        title="Bahan baku"
+        subtitle="Harga rata-rata dari catatan belanja"
         actions={
           <button type="button" className={btn('dark', 'md', 'h-9 rounded-[10px]')} onClick={() => setEditing({})}>
-            <FiPlus /> Tambah
+            <FiPlus /> Tambah bahan
           </button>
         }
       />
       <div className={adminTools}>
         <div className="lg:w-[380px]">
-          <SearchBox value={search} onChange={setSearch} placeholder="Cari bahan..." />
+          <SearchBox value={search} onChange={setSearch} placeholder="Cari bahan…" />
         </div>
         <div className="flex gap-2">
           {[
@@ -72,12 +72,12 @@ export default function KelolaBahanBaku() {
           error={materials.error}
           onRetry={materials.reload}
           rows={materials.data || []}
-          empty={<EmptyState icon={FiLayers} title="Belum ada bahan baku" text="Tambahkan bahan agar bisa dicatat saat belanja." />}
+          empty={<EmptyState icon={FiLayers} title="Belum ada bahan" text="Tambah bahan dulu agar bisa dicatat saat belanja." />}
           columns={[
             {
               key: 'name',
               label: 'Bahan',
-              render: (m) => <CellStack title={m.name} sub={m.usedByProducts ? `Dipakai ${m.usedByProducts} produk` : 'Belum dipakai produk'} />,
+              render: (m) => <CellStack title={m.name} sub={m.usedByProducts ? `Dipakai ${m.usedByProducts} produk` : 'Belum dipakai'} />,
             },
             { key: 'unit', label: 'Satuan', render: (m) => m.unit },
             { key: 'avgPrice', label: 'Harga rata-rata', align: 'right', render: (m) => (m.avgPrice === null ? <span className="text-subtle">–</span> : `${formatRupiah(m.avgPrice)}/${m.unit}`) },
@@ -115,9 +115,9 @@ export default function KelolaBahanBaku() {
       )}
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Hapus bahan baku?"
-        message={`"${deleting?.name}" akan dihapus. Bahan yang sudah tercatat di belanja atau komposisi produk tidak bisa dihapus – nonaktifkan saja.`}
-        confirmText="Ya, hapus"
+        title="Hapus bahan ini?"
+        message={`"${deleting?.name}" akan dihapus. Kalau sudah dipakai di belanja atau produk, nonaktifkan saja.`}
+        confirmText="Hapus"
         onConfirm={handleDelete}
         onClose={() => setDeleting(null)}
       />
@@ -139,15 +139,15 @@ function MaterialForm({ material, onClose, onSaved }) {
   const submit = async (e) => {
     e.preventDefault();
     const errs = {};
-    if (!form.name.trim()) errs.name = 'Nama bahan wajib diisi';
-    if (!form.unit.trim()) errs.unit = 'Satuan wajib diisi';
+    if (!form.name.trim()) errs.name = 'Isi nama bahan';
+    if (!form.unit.trim()) errs.unit = 'Isi satuan';
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setSaving(true);
     try {
       if (isEdit) await materialApi.update(material.id, form);
       else await materialApi.create(form);
-      toast.success(isEdit ? 'Bahan baku diperbarui' : 'Bahan baku ditambahkan');
+      toast.success(isEdit ? 'Bahan diperbarui' : 'Bahan ditambahkan');
       onSaved();
     } catch (err) {
       setErrors(err.errors || {});
@@ -160,7 +160,7 @@ function MaterialForm({ material, onClose, onSaved }) {
   return (
     <Modal
       open
-      title={isEdit ? 'Edit Bahan Baku' : 'Tambah Bahan Baku'}
+      title={isEdit ? 'Ubah bahan' : 'Bahan baru'}
       onClose={onClose}
       footer={
         <>
@@ -174,11 +174,11 @@ function MaterialForm({ material, onClose, onSaved }) {
       }
     >
       <form id="material-form" onSubmit={submit} noValidate>
-        <Field label="Nama Bahan" error={errors.name} htmlFor="mf-name">
+        <Field label="Nama bahan" error={errors.name} htmlFor="mf-name">
           <input className={inputCls} id="mf-name" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Mis. Usus ayam" />
         </Field>
-        <Field label="Satuan" error={errors.unit} hint="Satuan jumlah saat belanja & takaran komposisi" htmlFor="mf-unit">
-          <input className={inputCls} id="mf-unit" list="unit-options" value={form.unit} onChange={(e) => set('unit', e.target.value)} placeholder="kg, liter, butir, ..." />
+        <Field label="Satuan" error={errors.unit} hint="Dipakai saat belanja dan di takaran produk" htmlFor="mf-unit">
+          <input className={inputCls} id="mf-unit" list="unit-options" value={form.unit} onChange={(e) => set('unit', e.target.value)} placeholder="Mis. kg, liter, butir" />
           <datalist id="unit-options">
             {UNITS.map((u) => (
               <option key={u} value={u} />

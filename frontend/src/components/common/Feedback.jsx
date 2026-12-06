@@ -11,7 +11,7 @@ const StateIcon = ({ icon: Icon, danger }) => (
 );
 const StateText = ({ children }) => <p className="mb-2 max-w-80 text-xs text-muted">{children}</p>;
 
-export const Loader = ({ text = 'Memuat data…' }) => (
+export const Loader = ({ text = 'Memuat…' }) => (
   <State>
     <Spinner />
     <StateText>{text}</StateText>
@@ -30,8 +30,8 @@ export const EmptyState = ({ icon = FiInbox, title = 'Belum ada data', text, act
 export const ErrorState = ({ error, onRetry }) => (
   <State>
     <StateIcon icon={FiAlertCircle} danger />
-    <h3 className="text-[15px] font-extrabold">Gagal memuat data</h3>
-    <StateText>{error?.message || 'Terjadi kesalahan.'}</StateText>
+    <h3 className="text-[15px] font-extrabold">Data gagal dimuat</h3>
+    <StateText>{error?.message || 'Cek koneksi internet, lalu coba lagi.'}</StateText>
     {onRetry && (
       <button type="button" className={btn('outline', 'sm')} onClick={onRetry}>
         <FiRefreshCw /> Coba lagi
