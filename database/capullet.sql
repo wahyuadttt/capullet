@@ -4,15 +4,15 @@ CREATE DATABASE capullet;
 USE capullet;
 
 -- ========================================
--- Tabel ADMIN
+-- ADMIN
 -- ========================================
 CREATE TABLE admin (
     id_admin INT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(50) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
     email VARCHAR(100),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,                                         -- (tambahan, tidak di ERD)
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP              -- (tambahan, tidak di ERD)
 );
 
 -- Password di-hash dengan bcrypt. Jangan cantumkan kata sandi asli di dokumen.
@@ -20,17 +20,17 @@ INSERT INTO admin (username, password, email) VALUES
 ('admin', '$2y$10$dXkhXSroNOOi7ckjpKI.3.r6KgSL6s4l7NEVM0p3tctiC3zRX16pK', 'admin@capullet.com');
 
 -- ========================================
--- Tabel KATEGORI
+-- KATEGORI
 -- ========================================
 CREATE TABLE kategori (
     id_kategori INT AUTO_INCREMENT PRIMARY KEY,
     nama_kategori VARCHAR(100) NOT NULL,
     slug VARCHAR(100) NOT NULL UNIQUE,
-    deskripsi TEXT,
-    gambar VARCHAR(255),
-    is_aktif BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    deskripsi VARCHAR(500),
+    gambar VARCHAR(255),                                                                    -- (tambahan, tidak di ERD)
+    is_aktif BOOLEAN DEFAULT TRUE,                                                          -- (tambahan, tidak di ERD)
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,                                         -- (tambahan, tidak di ERD)
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP              -- (tambahan, tidak di ERD)
 );
 
 -- Gambar kategori ada di backend/uploads/images/
@@ -40,16 +40,15 @@ INSERT INTO kategori (nama_kategori, slug, deskripsi, gambar) VALUES
 ('Minuman', 'minuman', 'Minuman segar dan nikmat', 'images/kategori-minuman.jpg');
 
 -- ========================================
--- Tabel PRODUK
--- bahan_utama = teks input untuk Generator Deskripsi (Gen AI),
--- BUKAN daftar bahan untuk perhitungan biaya (itu ada di komposisi_produk).
+-- PRODUK
+-- bahan_utama = teks input untuk Generator Deskripsi (Gen AI)
 -- ========================================
 CREATE TABLE produk (
     id_produk INT AUTO_INCREMENT PRIMARY KEY,
     id_kategori INT NOT NULL,
     nama_produk VARCHAR(200) NOT NULL,
     bahan_utama VARCHAR(255),
-    deskripsi TEXT,
+    deskripsi VARCHAR(2000),
     deskripsi_dibuat_ai BOOLEAN DEFAULT FALSE,
     harga DECIMAL(10, 2) NOT NULL,
     gambar_utama VARCHAR(255),
@@ -59,8 +58,8 @@ CREATE TABLE produk (
     can_fry BOOLEAN NOT NULL DEFAULT FALSE,          -- bisa dipesan digoreng (frozen food)
     fry_price DECIMAL(10, 2) NOT NULL DEFAULT 0,     -- biaya tambahan digoreng
     is_aktif BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,                                         -- (tambahan, tidak di ERD)
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,             -- (tambahan, tidak di ERD)
     FOREIGN KEY (id_kategori) REFERENCES kategori(id_kategori) ON DELETE RESTRICT
 );
 
@@ -73,85 +72,64 @@ INSERT INTO produk (id_kategori, nama_produk, bahan_utama, deskripsi, harga, gam
 (3, 'Es Nutella', 'Nutella', 'Minuman coklat Nutella yang manis dan creamy.', 20000, 'images/es-nutella.jpg', 'es-nutella', 150, 0, 0, 0);
 
 -- ========================================
--- Tabel BAHAN_BAKU (master bahan; satu bahan = satu baris)
--- ========================================
-CREATE TABLE bahan_baku (
-    id_bahan INT AUTO_INCREMENT PRIMARY KEY,
-    nama_bahan VARCHAR(150) NOT NULL UNIQUE,
-    satuan VARCHAR(20) NOT NULL,            -- kg, liter, butir, ikat, pak, jar, dst.
-    is_aktif BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-);
-
--- Data dummy (bukan data asli UMKM)
-INSERT INTO bahan_baku (id_bahan, nama_bahan, satuan) VALUES
-(1, 'Usus ayam', 'kg'),
-(2, 'Kulit ayam', 'kg'),
-(3, 'Smokebeef', 'kg'),
-(4, 'Saus mentai', 'pak'),
-(5, 'Serai', 'ikat'),
-(6, 'Nutella', 'jar'),
-(7, 'Minyak goreng', 'liter'),
-(8, 'Telur', 'butir');
-
--- ========================================
--- Tabel KOMPOSISI_PRODUK (banyak-ke-banyak produk <-> bahan)
--- takaran_per_porsi = jumlah bahan (dalam satuan bahan_baku) untuk
--- 1 unit produk yang terjual.
--- ========================================
-CREATE TABLE komposisi_produk (
-    id_produk INT NOT NULL,
-    id_bahan INT NOT NULL,
-    takaran_per_porsi DECIMAL(10, 4) NOT NULL CHECK (takaran_per_porsi > 0),
-    PRIMARY KEY (id_produk, id_bahan),
-    FOREIGN KEY (id_produk) REFERENCES produk(id_produk) ON DELETE CASCADE,
-    FOREIGN KEY (id_bahan) REFERENCES bahan_baku(id_bahan) ON DELETE RESTRICT,
-    INDEX idx_komposisi_bahan (id_bahan)
-);
-
--- Data dummy takaran (perlu diganti data asli dari pemilik UMKM)
-INSERT INTO komposisi_produk (id_produk, id_bahan, takaran_per_porsi) VALUES
-(1, 1, 0.1000), (1, 7, 0.0500),
-(2, 2, 0.1000), (2, 7, 0.0500),
-(3, 3, 0.0300), (3, 8, 1.0000), (3, 7, 0.0300),
-(4, 4, 0.0500), (4, 8, 1.0000), (4, 7, 0.0300),
-(5, 5, 0.0500),
-(6, 6, 0.0500);
-
--- ========================================
--- Tabel TESTIMONI (ulasan pelanggan + hasil analisis sentimen)
+-- TESTIMONI (ulasan untuk TOKO, bukan per produk; hasil analisis sentimen)
 -- ========================================
 CREATE TABLE testimoni (
     id_testimoni INT AUTO_INCREMENT PRIMARY KEY,
-    id_produk INT,
     nama_pemberi VARCHAR(100) NOT NULL,
-    profil VARCHAR(255),
     rating INT NULL CHECK (rating IS NULL OR (rating >= 1 AND rating <= 5)),
-    isi_testimoni TEXT NOT NULL,
-    sumber ENUM('asli', 'dummy') NOT NULL DEFAULT 'asli',
-    sentimen ENUM('positif', 'negatif') NULL,
+    sumber VARCHAR(10) NOT NULL DEFAULT 'asli' CHECK (sumber IN ('asli', 'dummy')),
+    isi_testimoni VARCHAR(1000) NOT NULL,
+    sentimen VARCHAR(10) NULL CHECK (sentimen IS NULL OR sentimen IN ('positif', 'negatif')),
     skor_sentimen DECIMAL(5, 4) NULL,
-    model_sentimen VARCHAR(50) NULL,
-    dianalisis_at TIMESTAMP NULL,
-    is_aktif BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (id_produk) REFERENCES produk(id_produk) ON DELETE CASCADE,
-    INDEX idx_sentimen (sentimen),
-    INDEX idx_testimoni_produk (id_produk)
+    profil VARCHAR(255),                                                                    -- (tambahan, tidak di ERD)
+    model_sentimen VARCHAR(50) NULL,                                                        -- (tambahan, tidak di ERD)
+    dianalisis_at TIMESTAMP NULL,                                                           -- (tambahan, tidak di ERD)
+    is_aktif BOOLEAN DEFAULT TRUE,                                                          -- (tambahan, tidak di ERD)
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,                                         -- (tambahan, tidak di ERD)
+    INDEX idx_sentimen (sentimen)
 );
 
 -- ========================================
--- Tabel PENJUALAN & DETAIL_PENJUALAN (input manual admin, per produk)
+-- PENGATURAN_TOKO (SATU baris saja: id_pengaturan selalu 1)
+-- ========================================
+CREATE TABLE pengaturan_toko (
+    id_pengaturan INT PRIMARY KEY CHECK (id_pengaturan = 1),
+    whatsapp VARCHAR(20) NOT NULL,                  -- format 62xxxxxxxxxx (untuk wa.me)
+    instagram VARCHAR(100),
+    address VARCHAR(500),
+    maps_url VARCHAR(500),
+    status VARCHAR(20) NOT NULL DEFAULT 'buka',     -- ASUMSI: status toko (buka/tutup); sesuaikan dengan tim web
+    hours VARCHAR(1000),                            -- JSON jam operasional (teks)
+    phone_display VARCHAR(30),                                                              -- (tambahan, tidak di ERD)
+    email VARCHAR(100),                                                                     -- (tambahan, tidak di ERD)
+    maps_name VARCHAR(200),                                                                 -- (tambahan, tidak di ERD)
+    footer_description VARCHAR(500),                                                        -- (tambahan, tidak di ERD)
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+INSERT INTO pengaturan_toko
+    (id_pengaturan, whatsapp, instagram, address, maps_url, status, hours, phone_display, email, maps_name, footer_description)
+VALUES
+(1, '6282251004290', 'capull3t.smd',
+ 'Jl. Subulussalam I no. 9, Sidomulyo, Kec. Samarinda Ilir, Kota Samarinda, Kalimantan Timur 75116',
+ 'https://www.google.com/maps/search/?api=1&query=Keripik+Usus+dan+Kulit+Samarinda+Capulet',
+ 'buka',
+ '[{"day":"Senin – Sabtu","time":"08.00 – 17.00","open":true},{"day":"Minggu","time":"Tutup","open":false}]',
+ '+62 822-5100-4290', 'info@capullet.com', 'Keripik Usus dan Kulit Samarinda Capulet',
+ 'Capullet Pangan Lumintu memproduksi olahan keripik dan frozen food berkualitas.');
+
+-- ========================================
+-- PENJUALAN & DETAIL_PENJUALAN (input manual admin, dirinci per produk)
 -- ========================================
 CREATE TABLE penjualan (
     id_penjualan INT AUTO_INCREMENT PRIMARY KEY,
+    id_admin INT NULL,
     tanggal_transaksi DATE NOT NULL,
     total DECIMAL(12, 2) NOT NULL DEFAULT 0,
-    catatan TEXT,
-    id_admin INT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    catatan VARCHAR(500),                                                                   -- (tambahan, tidak di ERD)
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,                                         -- (tambahan, tidak di ERD)
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,             -- (tambahan, tidak di ERD)
     FOREIGN KEY (id_admin) REFERENCES admin(id_admin) ON DELETE SET NULL,
     INDEX idx_tgl_penjualan (tanggal_transaksi)
 );
@@ -169,16 +147,18 @@ CREATE TABLE detail_penjualan (
 );
 
 -- ========================================
--- Tabel BELANJA & DETAIL_BELANJA (input manual admin, per BAHAN)
+-- BELANJA & DETAIL_BELANJA (input manual admin; mengikuti buku kas UMKM)
+--   jumlah & satuan -> opsional
+--   id_produk       -> opsional: isi bila barang jelas untuk 1 produk, NULL = belanja umum
 -- ========================================
 CREATE TABLE belanja (
     id_belanja INT AUTO_INCREMENT PRIMARY KEY,
+    id_admin INT NULL,
     tanggal_belanja DATE NOT NULL,
     total DECIMAL(12, 2) NOT NULL DEFAULT 0,
-    catatan TEXT,
-    id_admin INT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    catatan VARCHAR(500),                                                                   -- (tambahan, tidak di ERD)
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,                                         -- (tambahan, tidak di ERD)
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,             -- (tambahan, tidak di ERD)
     FOREIGN KEY (id_admin) REFERENCES admin(id_admin) ON DELETE SET NULL,
     INDEX idx_tgl_belanja (tanggal_belanja)
 );
@@ -186,131 +166,38 @@ CREATE TABLE belanja (
 CREATE TABLE detail_belanja (
     id_detail_belanja INT AUTO_INCREMENT PRIMARY KEY,
     id_belanja INT NOT NULL,
-    id_bahan INT NOT NULL,
-    jumlah DECIMAL(10, 2) NOT NULL CHECK (jumlah > 0),   -- dalam satuan bahan_baku
-    harga_satuan DECIMAL(10, 2) NOT NULL,
-    subtotal DECIMAL(12, 2) NOT NULL,
+    id_produk INT NULL,
+    nama_barang VARCHAR(150) NOT NULL,
+    jumlah DECIMAL(10, 2) NULL CHECK (jumlah IS NULL OR jumlah > 0),
+    satuan VARCHAR(20) NULL,
+    subtotal DECIMAL(12, 2) NOT NULL CHECK (subtotal >= 0),
     FOREIGN KEY (id_belanja) REFERENCES belanja(id_belanja) ON DELETE CASCADE,
-    FOREIGN KEY (id_bahan) REFERENCES bahan_baku(id_bahan) ON DELETE RESTRICT,
-    INDEX idx_db_bahan (id_bahan)
+    FOREIGN KEY (id_produk) REFERENCES produk(id_produk) ON DELETE SET NULL,
+    INDEX idx_db_produk (id_produk),
+    INDEX idx_db_nama (nama_barang)
 );
 
 -- ========================================
--- VIEW LAPORAN
--- Catatan: belanja per PRODUK adalah ESTIMASI:
---   jumlah terjual x SUM(takaran bahan x harga rata-rata bahan)
--- Bahan yang belum pernah dibeli (belum punya harga) belum ikut dihitung.
+-- ORDERS & ORDER_ITEMS (pesanan dari website)
+-- Pesanan tidak meminta email pelanggan.
 -- ========================================
-
--- Harga rata-rata per satuan untuk tiap bahan (dari seluruh pembelian)
-CREATE OR REPLACE VIEW v_harga_rata_bahan AS
-SELECT id_bahan, SUM(subtotal) / SUM(jumlah) AS harga_rata_rata
-FROM detail_belanja
-GROUP BY id_bahan;
-
--- Estimasi biaya bahan untuk membuat 1 unit tiap produk
-CREATE OR REPLACE VIEW v_biaya_per_porsi AS
-SELECT kp.id_produk,
-       SUM(kp.takaran_per_porsi * h.harga_rata_rata) AS biaya_bahan_per_porsi
-FROM komposisi_produk kp
-JOIN v_harga_rata_bahan h ON h.id_bahan = kp.id_bahan
-GROUP BY kp.id_produk;
-
--- Belanja AKTUAL per bahan (angka yang benar-benar dicatat)
-CREATE OR REPLACE VIEW v_belanja_per_bahan AS
-SELECT bb.id_bahan, bb.nama_bahan, bb.satuan,
-       COALESCE(SUM(db.jumlah), 0)   AS total_dibeli,
-       COALESCE(SUM(db.subtotal), 0) AS total_belanja
-FROM bahan_baku bb
-LEFT JOIN detail_belanja db ON db.id_bahan = bb.id_bahan
-GROUP BY bb.id_bahan, bb.nama_bahan, bb.satuan;
-
--- Laporan per produk: penjualan, estimasi biaya bahan, laba, sentimen
-CREATE OR REPLACE VIEW v_laporan_produk AS
-SELECT
-    p.id_produk,
-    p.nama_produk,
-    COALESCE(s.total_terjual, 0)    AS total_terjual,
-    COALESCE(s.total_pendapatan, 0) AS total_pendapatan,
-    COALESCE(s.total_terjual, 0) * COALESCE(bp.biaya_bahan_per_porsi, 0) AS estimasi_biaya_bahan,
-    COALESCE(s.total_pendapatan, 0)
-        - COALESCE(s.total_terjual, 0) * COALESCE(bp.biaya_bahan_per_porsi, 0) AS estimasi_laba_kotor,
-    COALESCE(t.ulasan_positif, 0)   AS ulasan_positif,
-    COALESCE(t.ulasan_negatif, 0)   AS ulasan_negatif
-FROM produk p
-LEFT JOIN (
-    SELECT id_produk, SUM(jumlah) AS total_terjual, SUM(subtotal) AS total_pendapatan
-    FROM detail_penjualan GROUP BY id_produk
-) s ON s.id_produk = p.id_produk
-LEFT JOIN v_biaya_per_porsi bp ON bp.id_produk = p.id_produk
-LEFT JOIN (
-    SELECT id_produk,
-           SUM(sentimen = 'positif') AS ulasan_positif,
-           SUM(sentimen = 'negatif') AS ulasan_negatif
-    FROM testimoni WHERE is_aktif = TRUE GROUP BY id_produk
-) t ON t.id_produk = p.id_produk
-WHERE p.is_aktif = TRUE;
-
--- ========================================
--- DATA DUMMY (untuk uji laporan; tanpa data pelanggan)
--- ========================================
-INSERT INTO penjualan (id_penjualan, tanggal_transaksi, total, catatan, id_admin) VALUES
-(1, '2026-11-23', 395000, 'Data dummy', 1),
-(2, '2026-11-24', 340000, 'Data dummy', 1),
-(3, '2026-11-25', 525000, 'Data dummy', 1);
-
-INSERT INTO detail_penjualan (id_penjualan, id_produk, harga_satuan, jumlah, subtotal) VALUES
-(1, 1, 23000, 10, 230000),
-(1, 3, 33000, 5, 165000),
-(2, 2, 25000, 8, 200000),
-(2, 5, 7000, 20, 140000),
-(3, 4, 35000, 6, 210000),
-(3, 6, 20000, 10, 200000),
-(3, 1, 23000, 5, 115000);
-
-INSERT INTO belanja (id_belanja, tanggal_belanja, total, catatan, id_admin) VALUES
-(1, '2026-11-22', 512000, 'Data dummy', 1),
-(2, '2026-11-23', 305000, 'Data dummy', 1),
-(3, '2026-11-24', 210000, 'Data dummy', 1);
-
-INSERT INTO detail_belanja (id_belanja, id_bahan, jumlah, harga_satuan, subtotal) VALUES
-(1, 1, 5, 40000, 200000),     -- usus ayam 5 kg
-(1, 3, 2, 120000, 240000),    -- smokebeef 2 kg
-(1, 7, 4, 18000, 72000),      -- minyak goreng 4 liter
-(2, 2, 4, 35000, 140000),     -- kulit ayam 4 kg
-(2, 5, 3, 5000, 15000),       -- serai 3 ikat
-(2, 8, 60, 2500, 150000),     -- telur 60 butir
-(3, 4, 2, 60000, 120000),     -- saus mentai 2 pak
-(3, 6, 1, 90000, 90000);      -- nutella 1 jar
-
--- Ulasan dummy berlabel (sumber = 'dummy', dicantumkan di README)
-INSERT INTO testimoni (id_produk, nama_pemberi, rating, isi_testimoni, sumber, sentimen) VALUES
-(1, 'Pelanggan A', 5, 'Keripiknya renyah banget dan gurih, bakal beli lagi.', 'dummy', 'positif'),
-(1, 'Pelanggan B', 2, 'Agak alot dan terlalu asin, kurang sesuai harapan.', 'dummy', 'negatif'),
-(3, 'Pelanggan C', 5, 'Isiannya melimpah, kejunya terasa. Enak sekali!', 'dummy', 'positif'),
-(6, 'Pelanggan D', 2, 'Terlalu manis dan es-nya cepat cair.', 'dummy', 'negatif');
-
--- ========================================================
--- BAGIAN OPSIONAL (tidak ada di alur utama Project Plan).
--- ========================================================
-
 CREATE TABLE orders (
     id_order INT AUTO_INCREMENT PRIMARY KEY,
     order_number VARCHAR(50) NOT NULL UNIQUE,
     customer_name VARCHAR(100) NOT NULL,
     customer_phone VARCHAR(20) NOT NULL,
-    customer_email VARCHAR(100),
-    customer_address TEXT NOT NULL,
+    customer_address VARCHAR(500) NOT NULL,
     subtotal DECIMAL(10, 2) NOT NULL,
     shipping_cost DECIMAL(10, 2) DEFAULT 0,
     total_amount DECIMAL(10, 2) NOT NULL,
     payment_method VARCHAR(50),
-    delivery_method ENUM('pickup', 'kurir') NOT NULL DEFAULT 'pickup',
+    delivery_method VARCHAR(10) NOT NULL DEFAULT 'pickup' CHECK (delivery_method IN ('pickup', 'kurir')),
     id_penjualan INT NULL,                -- terisi saat pesanan selesai & dicatat ke penjualan
-    status ENUM('pending', 'confirmed', 'processing', 'shipped', 'completed', 'cancelled') DEFAULT 'pending',
-    notes TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'confirmed', 'processing', 'shipped', 'completed', 'cancelled')),
+    notes VARCHAR(1000),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,                                         -- (tambahan, tidak di ERD)
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,             -- (tambahan, tidak di ERD)
     CONSTRAINT fk_orders_penjualan FOREIGN KEY (id_penjualan) REFERENCES penjualan(id_penjualan) ON DELETE SET NULL,
     INDEX idx_order_number (order_number),
     INDEX idx_status (status),
@@ -323,40 +210,48 @@ CREATE TABLE order_items (
     id_produk INT NULL,
     nama_produk VARCHAR(200) NOT NULL,
     harga DECIMAL(10, 2) NOT NULL,
-    quantity INT NOT NULL,
+    quantity INT NOT NULL CHECK (quantity > 0),
     subtotal DECIMAL(10, 2) NOT NULL,
     is_fried BOOLEAN NOT NULL DEFAULT FALSE,   -- TRUE = digoreng, FALSE = frozen
     FOREIGN KEY (id_order) REFERENCES orders(id_order) ON DELETE CASCADE,
-    INDEX idx_order (id_order)
+    FOREIGN KEY (id_produk) REFERENCES produk(id_produk) ON DELETE SET NULL,
+    INDEX idx_order (id_order),
+    INDEX idx_oi_produk (id_produk)
 );
 
+-- ========================================
+-- KEGIATAN
+-- ========================================
 CREATE TABLE kegiatan (
     id_kegiatan INT AUTO_INCREMENT PRIMARY KEY,
     judul VARCHAR(200) NOT NULL,
-    slug VARCHAR(200) NOT NULL UNIQUE,
-    deskripsi TEXT,
-    gambar VARCHAR(255),
     tanggal_kegiatan DATE,
-    lokasi VARCHAR(200),
-    kategori ENUM('Event', 'Bazar Rutin') NOT NULL DEFAULT 'Event',
-    label VARCHAR(40) NULL,
-    is_aktif BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    slug VARCHAR(200) NOT NULL UNIQUE,                                                      -- (tambahan, tidak di ERD)
+    deskripsi VARCHAR(1000),                                                                -- (tambahan, tidak di ERD)
+    gambar VARCHAR(255),                                                                    -- (tambahan, tidak di ERD)
+    lokasi VARCHAR(200),                                                                    -- (tambahan, tidak di ERD)
+    kategori ENUM('Event', 'Bazar Rutin') NOT NULL DEFAULT 'Event',                         -- (tambahan, tidak di ERD)
+    label VARCHAR(40) NULL,                                                                 -- (tambahan, tidak di ERD)
+    is_aktif BOOLEAN DEFAULT TRUE,                                                          -- (tambahan, tidak di ERD)
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,                                         -- (tambahan, tidak di ERD)
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP              -- (tambahan, tidak di ERD)
 );
 
 INSERT INTO kegiatan (judul, slug, deskripsi, gambar, lokasi, kategori, label) VALUES
 ('Kita Indonesia Pasar Seni Tradisional', 'kita-indonesia-pasar-seni-tradisional', 'Capullet turut berpartisipasi dalam acara Kita Indonesia Pasar Seni Tradisional yang diselenggarakan oleh RBI Samarinda di Halaman GOR Segiri, memberikan kesempatan bagi pengunjung untuk menikmati berbagai produk unggulan kami.', 'images/kita-indonesia-pasar-seni-tradisional.jpg', 'Halaman GOR Segiri', 'Event', NULL),
 ('Pojok UMKM', 'pojok-umkm', 'Setiap akhir pekan, Capullet hadir di Lobby Hotel Puri Senyiur dalam acara Pojok UMKM. Ini adalah kesempatan emas untuk menemukan dan membeli produk-produk spesial kami langsung di lokasi dengan suasana yang nyaman.', 'images/pojok-umkm.jpg', 'Lobby Hotel Puri Senyiur', 'Bazar Rutin', 'Akhir Pekan');
 
+-- ========================================
+-- FAQ
+-- ========================================
 CREATE TABLE faq (
     id_faq INT AUTO_INCREMENT PRIMARY KEY,
-    pertanyaan TEXT NOT NULL,
-    jawaban TEXT NOT NULL,
-    urutan INT DEFAULT 0,
-    is_aktif BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    pertanyaan VARCHAR(300) NOT NULL,
+    jawaban VARCHAR(1000) NOT NULL,
+    urutan INT DEFAULT 0,                                                                   -- (tambahan, tidak di ERD)
+    is_aktif BOOLEAN DEFAULT TRUE,                                                          -- (tambahan, tidak di ERD)
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,                                         -- (tambahan, tidak di ERD)
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP              -- (tambahan, tidak di ERD)
 );
 
 INSERT INTO faq (pertanyaan, jawaban, urutan) VALUES
@@ -365,30 +260,21 @@ INSERT INTO faq (pertanyaan, jawaban, urutan) VALUES
 ('Metode pembayaran apa saja yang tersedia?', 'Anda bisa bayar dengan QRIS, transfer bank, atau cash saat pengambilan pesanan.', 3),
 ('Apakah produk Capullet halal?', 'Semua bahan yang kami gunakan halal dan aman dikonsumsi, serta diproses secara higienis di dapur produksi kami.', 4);
 
-CREATE TABLE kontak (
-    id_kontak INT AUTO_INCREMENT PRIMARY KEY,
-    nama VARCHAR(100) NOT NULL,
-    email VARCHAR(100) NOT NULL,
-    no_telepon VARCHAR(20),
-    pesan TEXT NOT NULL,
-    status ENUM('baru', 'dibaca', 'diproses', 'selesai') DEFAULT 'baru',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX idx_status (status)
-);
-
+-- ========================================
+-- TENTANG_KAMI
+-- urutan 1 = kisah utama, berikutnya ditampilkan sebagai kartu (Visi, Misi, ...)
+-- ========================================
 CREATE TABLE tentang_kami (
     id INT AUTO_INCREMENT PRIMARY KEY,
     judul_section VARCHAR(200),
-    konten TEXT NOT NULL,
-    gambar VARCHAR(255),
-    urutan INT DEFAULT 0,
-    is_aktif BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    konten VARCHAR(5000) NOT NULL,
+    gambar VARCHAR(255),                                                                    -- (tambahan, tidak di ERD)
+    urutan INT DEFAULT 0,                                                                   -- (tambahan, tidak di ERD)
+    is_aktif BOOLEAN DEFAULT TRUE,                                                          -- (tambahan, tidak di ERD)
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,                                         -- (tambahan, tidak di ERD)
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP              -- (tambahan, tidak di ERD)
 );
 
--- Tentang Kami: urutan 1 = kisah utama, berikutnya ditampilkan sebagai kartu (Visi, Misi, ...)
 INSERT INTO tentang_kami (judul_section, konten, urutan) VALUES
 ('Kreasi keripik & frozen food dari Samarinda',
  'Capullet adalah sebuah perusahaan yang membuat kreasi makanan olahan keripik dan frozen food. Dengan tim yang berpengalaman, kami menyiapkan proses produksi higienis, kontrol kualitas ketat, dan pengiriman yang rapi agar setiap pesanan tiba dalam kondisi terbaik.\n\nKami juga berkomitmen untuk terus berinovasi pada rasa dan varian produk, sehingga pelanggan selalu punya alasan untuk kembali menikmati camilan Capullet.',
@@ -397,21 +283,94 @@ INSERT INTO tentang_kami (judul_section, konten, urutan) VALUES
 ('Misi', 'Memberdayakan perempuan agar mampu berkarya dan mandiri.', 3);
 
 -- ========================================
--- Tabel PENGATURAN_TOKO (key/value: nomor WA, alamat, jam buka, dll.)
+-- VIEW LAPORAN
+-- Penjualan dirinci per produk. Belanja sederhana, jadi:
+--   * belanja per produk hanya dari barang yang diberi id_produk
+--   * selisih (laba kasar) dihitung KESELURUHAN per tanggal
+--   * sentimen = ringkasan seluruh toko (testimoni tidak per produk)
 -- ========================================
-CREATE TABLE pengaturan_toko (
-    kunci VARCHAR(60) PRIMARY KEY,
-    nilai TEXT,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-);
+CREATE OR REPLACE VIEW v_laporan_produk AS
+SELECT
+    p.id_produk,
+    p.nama_produk,
+    COALESCE(s.total_terjual, 0)        AS total_terjual,
+    COALESCE(s.total_pendapatan, 0)     AS total_pendapatan,
+    COALESCE(b.total_belanja_produk, 0) AS total_belanja_produk
+FROM produk p
+LEFT JOIN (
+    SELECT id_produk, SUM(jumlah) AS total_terjual, SUM(subtotal) AS total_pendapatan
+    FROM detail_penjualan GROUP BY id_produk
+) s ON s.id_produk = p.id_produk
+LEFT JOIN (
+    SELECT id_produk, SUM(subtotal) AS total_belanja_produk
+    FROM detail_belanja WHERE id_produk IS NOT NULL GROUP BY id_produk
+) b ON b.id_produk = p.id_produk
+WHERE p.is_aktif = TRUE;
 
-INSERT INTO pengaturan_toko (kunci, nilai) VALUES
-('whatsapp', '6282251004290'),
-('phone_display', '+62 822-5100-4290'),
-('instagram', 'capull3t.smd'),
-('email', 'info@capullet.com'),
-('address', 'Jl. Subulussalam I no. 9, Sidomulyo, Kec. Samarinda Ilir, Kota Samarinda, Kalimantan Timur 75116'),
-('maps_name', 'Keripik Usus dan Kulit Samarinda Capulet'),
-('maps_url', 'https://www.google.com/maps/search/?api=1&query=Keripik+Usus+dan+Kulit+Samarinda+Capulet'),
-('footer_description', 'Capullet Pangan Lumintu memproduksi olahan keripik dan frozen food berkualitas.'),
-('hours', '[{"day":"Senin – Sabtu","time":"08.00 – 17.00","open":true},{"day":"Minggu","time":"Tutup","open":false}]');
+CREATE OR REPLACE VIEW v_ringkasan_harian AS
+SELECT x.tanggal,
+       SUM(x.penjualan) AS total_penjualan,
+       SUM(x.belanja)   AS total_belanja,
+       SUM(x.penjualan) - SUM(x.belanja) AS selisih
+FROM (
+    SELECT pj.tanggal_transaksi AS tanggal, SUM(dp.subtotal) AS penjualan, 0 AS belanja
+    FROM penjualan pj
+    JOIN detail_penjualan dp ON dp.id_penjualan = pj.id_penjualan
+    GROUP BY pj.tanggal_transaksi
+    UNION ALL
+    SELECT b.tanggal_belanja, 0, SUM(db.subtotal)
+    FROM belanja b
+    JOIN detail_belanja db ON db.id_belanja = b.id_belanja
+    GROUP BY b.tanggal_belanja
+) x
+GROUP BY x.tanggal;
+
+CREATE OR REPLACE VIEW v_ringkasan_sentimen AS
+SELECT COUNT(*)                                   AS total_ulasan,
+       COALESCE(SUM(sentimen = 'positif'), 0)     AS ulasan_positif,
+       COALESCE(SUM(sentimen = 'negatif'), 0)     AS ulasan_negatif,
+       COALESCE(SUM(sentimen IS NULL), 0)         AS belum_dianalisis,
+       AVG(rating)                                AS rata_rata_rating
+FROM testimoni
+WHERE is_aktif = TRUE;
+
+-- ========================================
+-- DATA DUMMY (untuk uji laporan; tanpa data pelanggan)
+-- ========================================
+INSERT INTO penjualan (id_penjualan, id_admin, tanggal_transaksi, total, catatan) VALUES
+(1, 1, '2026-11-23', 395000, 'Data dummy'),
+(2, 1, '2026-11-24', 340000, 'Data dummy'),
+(3, 1, '2026-11-25', 525000, 'Data dummy');
+
+INSERT INTO detail_penjualan (id_penjualan, id_produk, harga_satuan, jumlah, subtotal) VALUES
+(1, 1, 23000, 10, 230000),
+(1, 3, 33000, 5, 165000),
+(2, 2, 25000, 8, 200000),
+(2, 5, 7000, 20, 140000),
+(3, 4, 35000, 6, 210000),
+(3, 6, 20000, 10, 200000),
+(3, 1, 23000, 5, 115000);
+
+INSERT INTO belanja (id_belanja, id_admin, tanggal_belanja, total, catatan) VALUES
+(1, 1, '2026-11-22', 145000, 'Data dummy (format mengikuti buku kas UMKM)'),
+(2, 1, '2026-11-23', 156000, 'Data dummy'),
+(3, 1, '2026-11-24', 245000, 'Data dummy');
+
+-- id_produk terisi hanya bila barang jelas untuk satu produk; jumlah/satuan boleh kosong
+INSERT INTO detail_belanja (id_belanja, id_produk, nama_barang, jumlah, satuan, subtotal) VALUES
+(1, 3,    'Smokebeef',        2,    'pack', 63000),
+(1, 3,    'Anchor mozarella', NULL, NULL,   35000),
+(1, 3,    'Mayonaise',        NULL, NULL,   27000),
+(1, NULL, 'Telur',            NULL, NULL,   20000),
+(2, NULL, 'Thinwall',         NULL, NULL,   30000),
+(2, NULL, 'Saos tomat',       NULL, NULL,   16000),
+(2, NULL, 'Minyak goreng',    NULL, NULL,  110000),
+(3, NULL, 'Dada ayam',        2,    'kg',   98000),
+(3, 2,    'Kulit ayam',       4,    'kg',  147000);
+
+-- Ulasan dummy untuk toko (sumber = 'dummy', dicantumkan di README)
+INSERT INTO testimoni (nama_pemberi, rating, sumber, isi_testimoni, sentimen) VALUES
+('Pelanggan A', 5, 'dummy', 'Produknya enak dan pelayanannya ramah, bakal pesan lagi.', 'positif'),
+('Pelanggan B', 2, 'dummy', 'Pesanan datang agak lama dan kemasannya kurang rapi.', 'negatif'),
+('Pelanggan C', 5, 'dummy', 'Risolnya isiannya melimpah, harga sepadan dengan rasanya.', 'positif'),
+('Pelanggan D', 2, 'dummy', 'Rasanya terlalu asin untuk selera saya.', 'negatif');
