@@ -1,13 +1,3 @@
--- ========================================================
--- DATABASE CAPULLET - SKRIP LENGKAP v2
--- Perubahan dari versi sebelumnya:
---   + tabel bahan_baku (master bahan)
---   + tabel komposisi_produk (bahan apa dipakai produk apa, banyak-ke-banyak)
---   ~ detail_belanja kini menunjuk ke id_bahan (bukan id_produk)
---   ~ view laporan dihitung ulang: belanja per produk = ESTIMASI
---     dari komposisi x harga rata-rata bahan x jumlah terjual
--- Satu file, jalankan sekali dari awal.
--- ========================================================
 DROP DATABASE IF EXISTS capullet;
 CREATE DATABASE capullet;
 
@@ -43,10 +33,11 @@ CREATE TABLE kategori (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
-INSERT INTO kategori (nama_kategori, slug, deskripsi) VALUES
-('Keripik', 'keripik', 'Keripik renyah dan gurih'),
-('Risol', 'risol', 'Risol dengan berbagai isian'),
-('Minuman', 'minuman', 'Minuman segar dan nikmat');
+-- Gambar kategori ada di backend/uploads/images/
+INSERT INTO kategori (nama_kategori, slug, deskripsi, gambar) VALUES
+('Keripik', 'keripik', 'Keripik renyah dan gurih', 'images/kategori-keripik.jpg'),
+('Risol', 'risol', 'Risol dengan berbagai isian', 'images/kategori-risol.jpg'),
+('Minuman', 'minuman', 'Minuman segar dan nikmat', 'images/kategori-minuman.jpg');
 
 -- ========================================
 -- Tabel PRODUK
@@ -65,19 +56,21 @@ CREATE TABLE produk (
     slug VARCHAR(200) NOT NULL UNIQUE,
     stok INT DEFAULT 0,
     is_best_seller BOOLEAN DEFAULT FALSE,
+    can_fry BOOLEAN NOT NULL DEFAULT FALSE,          -- bisa dipesan digoreng (frozen food)
+    fry_price DECIMAL(10, 2) NOT NULL DEFAULT 0,     -- biaya tambahan digoreng
     is_aktif BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (id_kategori) REFERENCES kategori(id_kategori) ON DELETE RESTRICT
 );
 
-INSERT INTO produk (id_kategori, nama_produk, bahan_utama, deskripsi, harga, gambar_utama, slug, stok, is_best_seller) VALUES
-(1, 'Keripik Mustofa Usus', 'Usus ayam', 'Olahan usus ayam pilihan yang renyah dan gurih.', 23000, 'images/keripik-mustofa-usus.jpg', 'keripik-mustofa-usus', 100, 1),
-(1, 'Keripik Mustofa Kulit', 'Kulit ayam', 'Kulit ayam crispy dengan bumbu mustofa khas.', 25000, 'images/keripik-mustofa-kulit.jpg', 'keripik-mustofa-kulit', 100, 0),
-(2, 'American Risol', 'Smokebeef, telur, keju, mayones', 'Isian smokebeef, telur, keju, dan mayones.', 33000, 'images/american-risol.jpg', 'american-risol', 50, 1),
-(2, 'American Mentai', 'Saus mentai', 'Risol premium dengan saus mentai yang creamy.', 35000, 'images/american-mentai.jpg', 'american-mentai', 50, 0),
-(3, 'Lemongrass', 'Serai, lemon', 'Minuman segar serai dan lemon.', 7000, 'images/lemongrass.jpg', 'lemongrass', 200, 0),
-(3, 'Es Nutella', 'Nutella', 'Minuman coklat Nutella yang manis dan creamy.', 20000, 'images/es-nutella.jpg', 'es-nutella', 150, 0);
+INSERT INTO produk (id_kategori, nama_produk, bahan_utama, deskripsi, harga, gambar_utama, slug, stok, is_best_seller, can_fry, fry_price) VALUES
+(1, 'Keripik Mustofa Usus', 'Usus ayam', 'Olahan usus ayam pilihan yang renyah dan gurih.', 23000, 'images/keripik-mustofa-usus.jpg', 'keripik-mustofa-usus', 100, 1, 0, 0),
+(1, 'Keripik Mustofa Kulit', 'Kulit ayam', 'Kulit ayam crispy dengan bumbu mustofa khas.', 25000, 'images/keripik-mustofa-kulit.jpg', 'keripik-mustofa-kulit', 100, 0, 0, 0),
+(2, 'American Risol', 'Smokebeef, telur, keju, mayones', 'Isian smokebeef, telur, keju, dan mayones.', 33000, 'images/american-risol.jpg', 'american-risol', 50, 1, 1, 3000),
+(2, 'American Mentai', 'Saus mentai', 'Risol premium dengan saus mentai yang creamy.', 35000, 'images/american-mentai.jpg', 'american-mentai', 50, 0, 1, 3000),
+(3, 'Lemongrass', 'Serai, lemon', 'Minuman segar serai dan lemon.', 7000, 'images/lemongrass.jpg', 'lemongrass', 200, 0, 0, 0),
+(3, 'Es Nutella', 'Nutella', 'Minuman coklat Nutella yang manis dan creamy.', 20000, 'images/es-nutella.jpg', 'es-nutella', 150, 0, 0, 0);
 
 -- ========================================
 -- Tabel BAHAN_BAKU (master bahan; satu bahan = satu baris)
@@ -312,10 +305,13 @@ CREATE TABLE orders (
     shipping_cost DECIMAL(10, 2) DEFAULT 0,
     total_amount DECIMAL(10, 2) NOT NULL,
     payment_method VARCHAR(50),
+    delivery_method ENUM('pickup', 'kurir') NOT NULL DEFAULT 'pickup',
+    id_penjualan INT NULL,                -- terisi saat pesanan selesai & dicatat ke penjualan
     status ENUM('pending', 'confirmed', 'processing', 'shipped', 'completed', 'cancelled') DEFAULT 'pending',
     notes TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_orders_penjualan FOREIGN KEY (id_penjualan) REFERENCES penjualan(id_penjualan) ON DELETE SET NULL,
     INDEX idx_order_number (order_number),
     INDEX idx_status (status),
     INDEX idx_created_at (created_at)
@@ -329,6 +325,7 @@ CREATE TABLE order_items (
     harga DECIMAL(10, 2) NOT NULL,
     quantity INT NOT NULL,
     subtotal DECIMAL(10, 2) NOT NULL,
+    is_fried BOOLEAN NOT NULL DEFAULT FALSE,   -- TRUE = digoreng, FALSE = frozen
     FOREIGN KEY (id_order) REFERENCES orders(id_order) ON DELETE CASCADE,
     INDEX idx_order (id_order)
 );
@@ -341,14 +338,16 @@ CREATE TABLE kegiatan (
     gambar VARCHAR(255),
     tanggal_kegiatan DATE,
     lokasi VARCHAR(200),
+    kategori ENUM('Event', 'Bazar Rutin') NOT NULL DEFAULT 'Event',
+    label VARCHAR(40) NULL,
     is_aktif BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
-INSERT INTO kegiatan (judul, slug, deskripsi, gambar, lokasi) VALUES
-('Kita Indonesia Pasar Seni Tradisional', 'kita-indonesia-pasar-seni-tradisional', 'Capullet turut berpartisipasi dalam acara Kita Indonesia Pasar Seni Tradisional yang diselenggarakan oleh RBI Samarinda di Halaman GOR Segiri, memberikan kesempatan bagi pengunjung untuk menikmati berbagai produk unggulan kami.', 'images/kita-indonesia-pasar-seni-tradisional.jpg', 'Halaman GOR Segiri'),
-('Pojok UMKM', 'pojok-umkm', 'Setiap akhir pekan, Capullet hadir di Lobby Hotel Puri Senyiur dalam acara Pojok UMKM. Ini adalah kesempatan emas untuk menemukan dan membeli produk-produk spesial kami langsung di lokasi dengan suasana yang nyaman.', 'images/pojok-umkm.jpg', 'Lobby Hotel Puri Senyiur');
+INSERT INTO kegiatan (judul, slug, deskripsi, gambar, lokasi, kategori, label) VALUES
+('Kita Indonesia Pasar Seni Tradisional', 'kita-indonesia-pasar-seni-tradisional', 'Capullet turut berpartisipasi dalam acara Kita Indonesia Pasar Seni Tradisional yang diselenggarakan oleh RBI Samarinda di Halaman GOR Segiri, memberikan kesempatan bagi pengunjung untuk menikmati berbagai produk unggulan kami.', 'images/kita-indonesia-pasar-seni-tradisional.jpg', 'Halaman GOR Segiri', 'Event', NULL),
+('Pojok UMKM', 'pojok-umkm', 'Setiap akhir pekan, Capullet hadir di Lobby Hotel Puri Senyiur dalam acara Pojok UMKM. Ini adalah kesempatan emas untuk menemukan dan membeli produk-produk spesial kami langsung di lokasi dengan suasana yang nyaman.', 'images/pojok-umkm.jpg', 'Lobby Hotel Puri Senyiur', 'Bazar Rutin', 'Akhir Pekan');
 
 CREATE TABLE faq (
     id_faq INT AUTO_INCREMENT PRIMARY KEY,
@@ -388,3 +387,31 @@ CREATE TABLE tentang_kami (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
+
+-- Tentang Kami: urutan 1 = kisah utama, berikutnya ditampilkan sebagai kartu (Visi, Misi, ...)
+INSERT INTO tentang_kami (judul_section, konten, urutan) VALUES
+('Kreasi keripik & frozen food dari Samarinda',
+ 'Capullet adalah sebuah perusahaan yang membuat kreasi makanan olahan keripik dan frozen food. Dengan tim yang berpengalaman, kami menyiapkan proses produksi higienis, kontrol kualitas ketat, dan pengiriman yang rapi agar setiap pesanan tiba dalam kondisi terbaik.\n\nKami juga berkomitmen untuk terus berinovasi pada rasa dan varian produk, sehingga pelanggan selalu punya alasan untuk kembali menikmati camilan Capullet.',
+ 1),
+('Visi', 'Menjadi berkat melalui pemberdayaan, inovasi, dan kepemimpinan.', 2),
+('Misi', 'Memberdayakan perempuan agar mampu berkarya dan mandiri.', 3);
+
+-- ========================================
+-- Tabel PENGATURAN_TOKO (key/value: nomor WA, alamat, jam buka, dll.)
+-- ========================================
+CREATE TABLE pengaturan_toko (
+    kunci VARCHAR(60) PRIMARY KEY,
+    nilai TEXT,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+INSERT INTO pengaturan_toko (kunci, nilai) VALUES
+('whatsapp', '6282251004290'),
+('phone_display', '+62 822-5100-4290'),
+('instagram', 'capull3t.smd'),
+('email', 'info@capullet.com'),
+('address', 'Jl. Subulussalam I no. 9, Sidomulyo, Kec. Samarinda Ilir, Kota Samarinda, Kalimantan Timur 75116'),
+('maps_name', 'Keripik Usus dan Kulit Samarinda Capulet'),
+('maps_url', 'https://www.google.com/maps/search/?api=1&query=Keripik+Usus+dan+Kulit+Samarinda+Capulet'),
+('footer_description', 'Capullet Pangan Lumintu memproduksi olahan keripik dan frozen food berkualitas.'),
+('hours', '[{"day":"Senin – Sabtu","time":"08.00 – 17.00","open":true},{"day":"Minggu","time":"Tutup","open":false}]');
