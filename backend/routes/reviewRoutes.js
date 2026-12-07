@@ -5,7 +5,7 @@ const review = require('../controllers/reviewController');
 
 // publik
 router.get('/latest', asyncHandler(review.latest)); // "Kata Mereka" di beranda
-router.post('/', asyncHandler(review.create)); // testimoni umum (produk opsional)
+router.post('/', asyncHandler(review.create)); // ulasan untuk toko
 
 // ulasan & sentimen – admin
 router.get('/', requireAuth, asyncHandler(review.list));

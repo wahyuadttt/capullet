@@ -21,9 +21,11 @@ export const salesApi = {
 };
 
 export const purchaseApi = {
-  /** params: search, start, end, materialId */
+  /** params: search, start, end, productId */
   list: (params) => api.get('/purchases', params),
-  /** data: { date, note, items: [{ materialId, qty, unitPrice }] } */
+  /** Saran nama barang yang pernah dibeli: [{ name, unit, count }] */
+  items: () => api.get('/purchases/items'),
+  /** data: { date, note, items: [{ name, qty?, unit?, productId?, subtotal }] } */
   create: (data) => api.post('/purchases', data),
   update: (id, data) => api.put(`/purchases/${id}`, data),
   remove: (id) => api.del(`/purchases/${id}`),

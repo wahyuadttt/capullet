@@ -174,7 +174,7 @@ export default function HomePage() {
                 <span className="grid size-7 shrink-0 place-items-center rounded-full bg-sky-soft text-xs text-link">{r.name.charAt(0).toUpperCase()}</span>
                 <div>
                   {r.name}
-                  <small className="block text-[10px] font-medium text-subtle">{r.productName || r.profile || 'Pembeli Capullet'}</small>
+                  <small className="block text-[10px] font-medium text-subtle">{r.profile || 'Pembeli Capullet'}</small>
                 </div>
               </div>
             </article>

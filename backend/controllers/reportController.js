@@ -1,7 +1,8 @@
 /**
  * Use case: Lihat Laporan Penjualan, Lihat Laporan Belanja & ringkasan Dashboard admin.
  * Penjualan dari tabel penjualan/detail_penjualan, belanja dari belanja/detail_belanja.
- * Estimasi biaya bahan per produk memakai view v_biaya_per_porsi (komposisi × harga rata-rata bahan).
+ * Sesuai capullet.sql: belanja per produk hanya dari barang yang diberi id_produk,
+ * sedangkan selisih (laba kasar) dihitung keseluruhan per tanggal (view v_ringkasan_harian).
  */
 const { query } = require('../config/db');
 const { ok, reportRange, utcBounds, dateRangeKeys, todayKey, addDaysKey } = require('../config/helpers');
@@ -17,10 +18,21 @@ exports.sales = async (req, res) => {
   const { start, end } = reportRange(req.query);
   const sales = await loadSales('WHERE pj.tanggal_transaksi >= ? AND pj.tanggal_transaksi <= ?', [start, end]);
 
-  const costRows = await query('SELECT id_produk, biaya_bahan_per_porsi FROM v_biaya_per_porsi');
-  const costOf = Object.fromEntries(costRows.map((r) => [r.id_produk, n(r.biaya_bahan_per_porsi)]));
+  // ringkasan harian penjualan vs belanja (view v_ringkasan_harian)
+  const dayRows = await query('SELECT * FROM v_ringkasan_harian WHERE tanggal >= ? AND tanggal <= ?', [start, end]);
+  const dayMap = Object.fromEntries(dayRows.map((r) => [String(r.tanggal).slice(0, 10), r]));
 
-  const daily = Object.fromEntries(dateRangeKeys(start, end).map((k) => [k, { date: k, total: 0, orders: 0 }]));
+  // belanja yang ditandai untuk produk tertentu pada periode ini
+  const productSpendRows = await query(
+    `SELECT db.id_produk, SUM(db.subtotal) AS total FROM detail_belanja db JOIN belanja b ON b.id_belanja = db.id_belanja
+     WHERE db.id_produk IS NOT NULL AND b.tanggal_belanja >= ? AND b.tanggal_belanja <= ? GROUP BY db.id_produk`,
+    [start, end],
+  );
+  const spendOf = Object.fromEntries(productSpendRows.map((r) => [r.id_produk, n(r.total)]));
+
+  const daily = Object.fromEntries(
+    dateRangeKeys(start, end).map((k) => [k, { date: k, total: 0, orders: 0, spending: n(dayMap[k]?.total_belanja) }]),
+  );
   const byProduct = {};
   sales.forEach((s) => {
     if (daily[s.date]) {
@@ -28,15 +40,12 @@ exports.sales = async (req, res) => {
       daily[s.date].orders += 1;
     }
     s.items.forEach((it) => {
-      byProduct[it.productId] ??= { productId: it.productId, name: it.productName, qty: 0, revenue: 0, estimatedCost: 0 };
+      byProduct[it.productId] ??= { productId: it.productId, name: it.productName, qty: 0, revenue: 0, spending: spendOf[it.productId] || 0 };
       byProduct[it.productId].qty += it.qty;
       byProduct[it.productId].revenue += it.subtotal;
-      byProduct[it.productId].estimatedCost += it.qty * (costOf[it.productId] || 0);
     });
   });
-  const topProducts = Object.values(byProduct)
-    .map((p) => ({ ...p, estimatedCost: Math.round(p.estimatedCost), estimatedProfit: Math.round(p.revenue - p.estimatedCost) }))
-    .sort((a, b) => b.revenue - a.revenue);
+  const topProducts = Object.values(byProduct).sort((a, b) => b.revenue - a.revenue);
 
   // status pesanan website yang masuk pada periode ini
   const { from, to } = utcBounds(start, end);
@@ -47,7 +56,7 @@ exports.sales = async (req, res) => {
   });
 
   const revenue = sum(sales, (s) => s.total);
-  const estimatedCost = sum(topProducts, (p) => p.estimatedCost);
+  const spending = sum(dayRows, (r) => n(r.total_belanja));
   ok(res, {
     period: { start, end },
     summary: {
@@ -55,8 +64,8 @@ exports.sales = async (req, res) => {
       orders: sales.length,
       itemsSold: sum(sales, (s) => sum(s.items, (it) => it.qty)),
       avgOrder: sales.length ? Math.round(revenue / sales.length) : 0,
-      estimatedCost,
-      estimatedProfit: revenue - estimatedCost,
+      spending,
+      grossProfit: revenue - spending,
       fromWebsite: sales.filter((s) => s.orderId).length,
       statusCount,
     },
@@ -71,34 +80,53 @@ exports.purchases = async (req, res) => {
   const { start, end } = reportRange(req.query);
   const list = await loadPurchases('WHERE be.tanggal_belanja >= ? AND be.tanggal_belanja <= ?', [start, end]);
   const daily = Object.fromEntries(dateRangeKeys(start, end).map((k) => [k, { date: k, total: 0, count: 0 }]));
-  const byMaterial = {};
+  const byItem = {};
+  const byProduct = {};
   list.forEach((p) => {
     if (daily[p.date]) {
       daily[p.date].total += p.total;
       daily[p.date].count += 1;
     }
     p.items.forEach((it) => {
-      byMaterial[it.materialId] ??= { materialId: it.materialId, name: it.materialName, unit: it.unit, qty: 0, total: 0, count: 0 };
-      const m = byMaterial[it.materialId];
-      m.qty += it.qty;
+      // barang dengan nama sama (huruf besar/kecil diabaikan) digabung
+      const key = it.name.trim().toLowerCase();
+      byItem[key] ??= { name: it.name, unit: '', qty: 0, qtyComplete: true, total: 0, count: 0 };
+      const m = byItem[key];
       m.total += it.subtotal;
       m.count += 1;
+      if (it.qty === null) m.qtyComplete = false;
+      else m.qty += it.qty;
+      if (!m.unit && it.unit) m.unit = it.unit;
+      if (it.productId) {
+        byProduct[it.productId] ??= { productId: it.productId, name: it.productName || '(produk dihapus)', total: 0, count: 0 };
+        byProduct[it.productId].total += it.subtotal;
+        byProduct[it.productId].count += 1;
+      }
     });
   });
-  const materials = Object.values(byMaterial)
-    .map((m) => ({ ...m, qty: Math.round(m.qty * 100) / 100, avgPrice: m.qty ? Math.round(m.total / m.qty) : 0 }))
+  // harga rata-rata hanya bila semua baris barang itu mencatat jumlah
+  const items = Object.values(byItem)
+    .map(({ qtyComplete, ...m }) => ({
+      ...m,
+      qty: m.qty ? Math.round(m.qty * 100) / 100 : null,
+      avgPrice: qtyComplete && m.qty ? Math.round(m.total / m.qty) : null,
+    }))
     .sort((a, b) => b.total - a.total);
   const spending = sum(list, (p) => p.total);
+  const productSpending = sum(Object.values(byProduct), (p) => p.total);
   ok(res, {
     period: { start, end },
     summary: {
       spending,
       transactions: list.length,
-      materials: materials.length,
+      items: items.length,
       avgPerTransaction: list.length ? Math.round(spending / list.length) : 0,
+      productSpending,
+      generalSpending: spending - productSpending,
     },
     daily: Object.values(daily),
-    byMaterial: materials,
+    byItem: items,
+    byProduct: Object.values(byProduct).sort((a, b) => b.total - a.total),
     purchases: list,
   });
 };
@@ -111,10 +139,7 @@ exports.products = async (req, res) => {
     name: r.nama_produk,
     qty: n(r.total_terjual),
     revenue: n(r.total_pendapatan),
-    estimatedCost: Math.round(n(r.estimasi_biaya_bahan)),
-    estimatedProfit: Math.round(n(r.estimasi_laba_kotor)),
-    positiveReviews: n(r.ulasan_positif),
-    negativeReviews: n(r.ulasan_negatif),
+    spending: n(r.total_belanja_produk),
   })));
 };
 
@@ -142,10 +167,8 @@ exports.dashboard = async (req, res) => {
       (SELECT COUNT(*) FROM produk WHERE is_aktif = 1) AS active_products,
       (SELECT COUNT(*) FROM kategori) AS total_categories,
       (SELECT COUNT(*) FROM belanja) AS total_purchases,
-      (SELECT COUNT(*) FROM bahan_baku) AS total_materials,
       (SELECT COUNT(*) FROM testimoni) AS total_reviews,
-      (SELECT COUNT(*) FROM kegiatan) AS total_activities,
-      (SELECT COUNT(*) FROM kontak WHERE status = 'baru') AS new_messages`);
+      (SELECT COUNT(*) FROM kegiatan) AS total_activities`);
 
   const sentimentRows = await query('SELECT sentimen, COUNT(*) AS total FROM testimoni GROUP BY sentimen');
   const sentiment = { positif: 0, negatif: 0, belum: 0 };
@@ -171,10 +194,8 @@ exports.dashboard = async (req, res) => {
     activeProducts: n(c.active_products),
     totalCategories: n(c.total_categories),
     totalPurchases: n(c.total_purchases),
-    totalMaterials: n(c.total_materials),
     totalReviews: n(c.total_reviews),
     totalActivities: n(c.total_activities),
-    newMessages: n(c.new_messages),
     lowStock: lowStock.map((p) => ({ id: p.id_produk, name: p.nama_produk, stock: n(p.stok) })),
     recentOrders,
     sentiment,

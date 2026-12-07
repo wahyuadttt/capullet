@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { FiTrash2, FiShoppingCart, FiUser, FiPhone, FiMapPin, FiShoppingBag, FiTruck, FiCreditCard, FiAlertTriangle, FiMessageCircle, FiMail } from 'react-icons/fi';
+import { FiTrash2, FiShoppingCart, FiUser, FiPhone, FiMapPin, FiShoppingBag, FiTruck, FiCreditCard, FiAlertTriangle, FiMessageCircle } from 'react-icons/fi';
 import { LuQrCode, LuBanknote } from 'react-icons/lu';
 import { useCart } from '../../components/customer/CartContext';
 import { useToast } from '../../components/common/ToastContext';
@@ -45,7 +45,6 @@ export default function CartPage() {
     return {
       customerName: saved.customerName || '',
       phone: saved.phone || '',
-      email: saved.email || '',
       deliveryMethod: saved.deliveryMethod || 'pickup',
       address: saved.address || '',
       paymentMethod: 'qris',
@@ -90,7 +89,6 @@ export default function CartPage() {
     const errs = {};
     if (!form.customerName.trim()) errs.customerName = 'Isi nama kamu';
     if (!isValidPhone(form.phone)) errs.phone = 'Cek lagi nomor WhatsApp-mu, mis. 0812…';
-    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errs.email = 'Email perlu ada tanda @';
     if (form.deliveryMethod === 'kurir' && form.address.trim().length < 10) errs.address = 'Tulis alamat lebih lengkap';
     setErrors(errs);
     return !Object.keys(errs).length;
@@ -118,7 +116,7 @@ export default function CartPage() {
       if (waWindow) waWindow.location.href = url;
       localStorage.setItem(
         FORM_KEY,
-        JSON.stringify({ customerName: form.customerName, phone: form.phone, email: form.email, deliveryMethod: form.deliveryMethod, address: form.address }),
+        JSON.stringify({ customerName: form.customerName, phone: form.phone, deliveryMethod: form.deliveryMethod, address: form.address }),
       );
       placed.current = true;
       clearCart();
@@ -208,12 +206,6 @@ export default function CartPage() {
                   placeholder="0812…"
                   autoComplete="tel"
                 />
-              </div>
-            </Field>
-            <Field label="Email (opsional)" error={errors.email} htmlFor="co-email">
-              <div className={inputIconWrap}>
-                <FiMail aria-hidden />
-                <input className={inputBare} id="co-email" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} placeholder="nama@email.com" autoComplete="email" />
               </div>
             </Field>
             <Field label="Pengiriman">

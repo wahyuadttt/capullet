@@ -34,8 +34,6 @@ app.use('/api/reviews', require('./routes/reviewRoutes'));
 app.use('/api/orders', require('./routes/orderRoutes'));
 app.use('/api/sales', require('./routes/salesRoutes'));
 app.use('/api/purchases', require('./routes/purchaseRoutes'));
-app.use('/api/materials', require('./routes/materialRoutes'));
-app.use('/api/contacts', require('./routes/contactRoutes'));
 app.use('/api/activities', require('./routes/activityRoutes'));
 app.use('/api/content', require('./routes/contentRoutes'));
 app.use('/api', require('./routes/reportRoutes')); // /api/dashboard, /api/reports/*
@@ -65,7 +63,7 @@ app.use((err, req, res, next) => {
     }
     app.listen(PORT, () => console.log(`✅ Capullet API berjalan di http://localhost:${PORT}/api`));
   } catch (err) {
-    console.error('❌ Gagal terhubung ke MySQL. Periksa DB_* di file .env dan pastikan capullet.sql + migrasi_website.sql sudah di-import.');
+    console.error('❌ Gagal terhubung ke MySQL. Periksa DB_* di file .env dan pastikan database/capullet.sql sudah di-import.');
     console.error(err.message);
     process.exit(1);
   }

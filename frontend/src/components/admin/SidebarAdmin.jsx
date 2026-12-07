@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { FiGrid, FiTag, FiPackage, FiShoppingCart, FiShoppingBag, FiTruck, FiLayers, FiBarChart2, FiFileText, FiMessageSquare, FiLogOut, FiX, FiGlobe, FiCalendar, FiEdit, FiMail } from 'react-icons/fi';
+import { FiGrid, FiTag, FiPackage, FiShoppingCart, FiShoppingBag, FiTruck, FiBarChart2, FiFileText, FiMessageSquare, FiLogOut, FiX, FiGlobe, FiCalendar, FiEdit } from 'react-icons/fi';
 import { STORE } from '../../utils/config';
 import { btn, cn, iconBtn } from '../../utils/ui';
 
@@ -10,13 +10,11 @@ export const ADMIN_MENU = [
   { to: '/admin/pesanan', label: 'Pesanan online', icon: FiShoppingCart, badge: 'pending' },
   { to: '/admin/penjualan', label: 'Penjualan', icon: FiShoppingBag },
   { to: '/admin/belanja', label: 'Belanja bahan', icon: FiTruck },
-  { to: '/admin/bahan', label: 'Bahan baku', icon: FiLayers },
   { to: '/admin/laporan/penjualan', label: 'Laporan penjualan', icon: FiBarChart2 },
   { to: '/admin/laporan/belanja', label: 'Laporan belanja', icon: FiFileText },
   { to: '/admin/ulasan', label: 'Ulasan', icon: FiMessageSquare },
   { to: '/admin/kegiatan', label: 'Kegiatan', icon: FiCalendar },
   { to: '/admin/konten', label: 'Konten toko', icon: FiEdit },
-  { to: '/admin/pesan', label: 'Pesan masuk', icon: FiMail },
 ];
 
 /** Admin Drawer Menu (Figma) – drawer di mobile, sidebar tetap di desktop. */

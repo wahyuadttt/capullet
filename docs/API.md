@@ -1,6 +1,6 @@
 # Dokumentasi RESTful API – Capullet
 
-Backend: `backend/` (Node.js + Express + MySQL). Database: `database/capullet.sql` + `database/migrasi_website.sql`.
+Backend: `backend/` (Node.js + Express + MySQL). Database: cukup `database/capullet.sql` (backend mengikuti skema ini apa adanya).
 
 ## Konvensi
 
@@ -22,7 +22,7 @@ Backend: `backend/` (Node.js + Express + MySQL). Database: `database/capullet.sq
 | 200 / 201 | Berhasil / data dibuat |
 | 401 | Belum login / token kedaluwarsa (frontend otomatis logout) |
 | 404 | Data tidak ditemukan |
-| 409 | Konflik, mis. kategori/bahan/produk masih dipakai data lain |
+| 409 | Konflik, mis. kategori/produk masih dipakai data lain |
 | 422 | Validasi gagal – `errors` berisi pesan per field |
 
 ---
@@ -47,40 +47,29 @@ Hash `$2y$` (bcrypt PHP) di `capullet.sql` diterima. Bila tabel `admin` kosong, 
 | PUT 🔒 | `/categories/:id` | sama | kategori |
 | DELETE 🔒 | `/categories/:id` | – | 409 bila masih ada produk (FK `RESTRICT`) |
 
-## 3. Produk – tabel `produk` & `komposisi_produk`
+## 3. Produk – tabel `produk`
 
-**GET `/products`** – query: `search, category, minPrice, maxPrice, minRating, inStock=true, sort, status=active|inactive, includeInactive=true` (🔒).
-`sort`: `newest | oldest | popular | rating | price_asc | price_desc | name_asc | name_desc | stock_asc`.
+**GET `/products`** – query: `search, category, minPrice, maxPrice, inStock=true, sort, status=active|inactive, includeInactive=true` (🔒).
+`sort`: `newest | oldest | popular | price_asc | price_desc | name_asc | name_desc | stock_asc`.
 Publik hanya melihat produk aktif dari kategori aktif.
 
 ```json
 { "id": 3, "categoryId": 2, "categoryName": "Risol", "name": "American Risol", "slug": "american-risol",
   "mainIngredients": "Smokebeef, telur, keju, mayones", "description": "…", "descriptionByAi": false,
   "price": 33000, "stock": 50, "image": "/uploads/images/american-risol.jpg", "isActive": true,
-  "isBestSeller": true, "canFry": true, "fryPrice": 3000, "rating": 5, "reviewCount": 1, "sold": 5 }
+  "isBestSeller": true, "canFry": true, "fryPrice": 3000, "sold": 5 }
 ```
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
-| GET | `/products/:id` | 🔒 admin juga menerima `composition: [{ materialId, materialName, unit, amount, avgPrice }]` & `costPerPortion` |
-| POST 🔒 | `/products` | multipart: `name, categoryId, price, stock, mainIngredients, description, descriptionByAi, isActive, isBestSeller, canFry, fryPrice, image, composition` (JSON string `[{ materialId, amount }]`) |
-| PUT 🔒 | `/products/:id` | sama; `composition` tidak dikirim = komposisi lama dipertahankan |
+| GET | `/products/:id` | 🔒 admin bisa membuka produk nonaktif |
+| POST 🔒 | `/products` | multipart: `name, categoryId, price, stock, mainIngredients, description, descriptionByAi, isActive, isBestSeller, canFry, fryPrice, image` |
+| PUT 🔒 | `/products/:id` | sama |
 | DELETE 🔒 | `/products/:id` | 409 bila produk sudah tercatat di `detail_penjualan` – nonaktifkan saja |
 
-`sold` = jumlah dari `detail_penjualan`; `rating` = rata-rata testimoni aktif.
+`sold` = jumlah dari `detail_penjualan`. Produk tidak punya rating sendiri karena testimoni berlaku untuk toko.
 
-## 4. Bahan baku – tabel `bahan_baku`
-
-| Method | Endpoint | Body / query | `data` |
-|---|---|---|---|
-| GET 🔒 | `/materials` | `search, status=active|inactive` | `[{ id, name, unit, isActive, avgPrice, totalQty, totalSpending, usedByProducts, purchaseCount }]` |
-| POST 🔒 | `/materials` | `{ name, unit, isActive }` | bahan |
-| PUT 🔒 | `/materials/:id` | sama | bahan |
-| DELETE 🔒 | `/materials/:id` | – | 409 bila sudah dipakai belanja/komposisi |
-
-`avgPrice` dari view `v_harga_rata_bahan`.
-
-## 5. Penjualan – tabel `penjualan` & `detail_penjualan` (Kelola Penjualan)
+## 4. Penjualan – tabel `penjualan` & `detail_penjualan` (Kelola Penjualan)
 
 | Method | Endpoint | Body / query | `data` |
 |---|---|---|---|
@@ -91,11 +80,11 @@ Publik hanya melihat produk aktif dari kategori aktif.
 
 Stok produk berkurang saat dicatat, dikembalikan saat diubah/dihapus. Stok kurang → 422.
 
-## 6. Pesanan website – tabel `orders` & `order_items`
+## 5. Pesanan website – tabel `orders` & `order_items`
 
 | Method | Endpoint | Body / query | Keterangan |
 |---|---|---|---|
-| POST | `/orders` | `{ customerName, phone, email?, deliveryMethod: pickup|kurir, address, paymentMethod: qris|transfer|cash, note, items: [{ productId, qty, fried }] }` | Checkout; harga dihitung server, stok dicek (belum dipotong). Kode `ORD-YYYY-NNN` |
+| POST | `/orders` | `{ customerName, phone, deliveryMethod: pickup|kurir, address, paymentMethod: qris|transfer|cash, note, items: [{ productId, qty, fried }] }` | Checkout; harga dihitung server, stok dicek (belum dipotong). Kode `ORD-YYYY-NNN` |
 | GET 🔒 | `/orders` | `search, status, start, end` | daftar pesanan |
 | PUT 🔒 | `/orders/:id` | data pesanan + `status`, `shippingCost` | ubah pesanan |
 | PATCH 🔒 | `/orders/:id/status` | `{ status }` | `pending | dikonfirmasi | diproses | dikirim | selesai | dibatalkan` |
@@ -104,31 +93,34 @@ Stok produk berkurang saat dicatat, dikembalikan saat diubah/dihapus. Stok kuran
 Status API ↔ database: `dikonfirmasi=confirmed, diproses=processing, dikirim=shipped, selesai=completed, dibatalkan=cancelled`.
 Status **selesai** otomatis membuat penjualan (`orders.id_penjualan`) dan memotong stok; bila diubah dari selesai, penjualannya dihapus dan stok kembali.
 
-## 7. Belanja bahan baku – tabel `belanja` & `detail_belanja`
+## 6. Belanja – tabel `belanja` & `detail_belanja`
 
 | Method | Endpoint | Body / query | `data` |
 |---|---|---|---|
-| GET 🔒 | `/purchases` | `search, start, end, materialId` | `[{ id, date, total, note, adminName, items: [{ materialId, materialName, unit, qty, unitPrice, subtotal }] }]` |
-| POST 🔒 | `/purchases` | `{ date, note, items: [{ materialId, qty, unitPrice }] }` | belanja (201) |
+| GET 🔒 | `/purchases` | `search, start, end, productId` | `[{ id, date, total, note, adminName, items: [{ name, qty, unit, productId, productName, subtotal }] }]` |
+| GET 🔒 | `/purchases/items` | – | nama barang yang pernah dibeli (saran isian): `[{ name, unit, count }]` |
+| POST 🔒 | `/purchases` | `{ date, note, items: [{ name, qty?, unit?, productId?, subtotal }] }` | belanja (201) |
 | PUT 🔒 | `/purchases/:id` | sama | belanja |
 | DELETE 🔒 | `/purchases/:id` | – | `null` |
 
-## 8. Ulasan & sentimen – tabel `testimoni`
+Mengikuti buku kas UMKM di `capullet.sql`: setiap baris = `nama_barang` + `subtotal`. `jumlah`/`satuan` boleh kosong.
+`productId` diisi bila barang jelas untuk satu produk; kosong = belanja umum.
+
+## 7. Ulasan & sentimen – tabel `testimoni`
 
 | Method | Endpoint | Body / query | Keterangan |
 |---|---|---|---|
-| GET | `/products/:id/reviews` | – | ulasan aktif per produk |
-| POST | `/products/:id/reviews` atau `/reviews` | `{ name, profile?, rating, comment, productId? }` | sentimen dianalisis otomatis (`sumber = 'asli'`) |
+| POST | `/reviews` | `{ name, profile?, rating, comment }` | ulasan untuk toko; sentimen dianalisis otomatis (`sumber = 'asli'`) |
 | GET | `/reviews/latest?limit=8` | – | ulasan positif terbaru (beranda) |
-| GET 🔒 | `/reviews` | `search, sentiment=positif|negatif|belum, productId, rating, source=asli|dummy, status=active|hidden` | `{ reviews, summary: { total, positif, negatif, belum, avgRating } }` |
+| GET 🔒 | `/reviews` | `search, sentiment=positif|negatif|belum, rating, source=asli|dummy, status=active|hidden` | `{ reviews, summary: { total, positif, negatif, belum, avgRating } }` |
 | PATCH 🔒 | `/reviews/:id` | `{ isActive }` | tampilkan / sembunyikan |
 | POST 🔒 | `/reviews/analyze` | `{ all? }` | isi sentimen/skor yang masih kosong (label manual dipertahankan) |
 | DELETE 🔒 | `/reviews/:id` | – | |
 
-Objek ulasan: `{ id, productId, productName, name, profile, rating, comment, source, sentiment, sentimentScore, sentimentModel, analyzedAt, isActive, createdAt }`.
+Objek ulasan: `{ id, name, profile, rating, comment, source, sentiment, sentimentScore, sentimentModel, analyzedAt, isActive, createdAt }`.
 Sentimen biner (`positif` / `negatif`, `null` = belum dianalisis) dari kamus kata bahasa Indonesia (`model_sentimen = 'leksikon-id-v1'`).
 
-## 9. Kegiatan – tabel `kegiatan`
+## 8. Kegiatan – tabel `kegiatan`
 
 | Method | Endpoint | Body / query | Keterangan |
 |---|---|---|---|
@@ -138,45 +130,36 @@ Sentimen biner (`positif` / `negatif`, `null` = belum dianalisis) dari kamus kat
 | PUT 🔒 | `/activities/:id` | sama + `removeImage` | |
 | DELETE 🔒 | `/activities/:id` | – | |
 
-## 10. Konten situs – tabel `pengaturan_toko`, `faq`, `tentang_kami`
+## 9. Konten situs – tabel `pengaturan_toko` (satu baris, `id_pengaturan = 1`), `faq`, `tentang_kami`
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
-| GET | `/content` | `{ whatsapp, phone_display, instagram, email, address, maps_name, maps_url, footer_description, hours, faq: [{ id, question, answer, order }], about: [{ id, title, content, image, order }] }` (FAQ & section aktif saja). `hours` = JSON string `[{ day, time, open }]` |
+| GET | `/content` | `{ whatsapp, phone_display, instagram, email, address, maps_name, maps_url, footer_description, status, hours, faq: [{ id, question, answer, order }], about: [{ id, title, content, image, order }] }` (FAQ & section aktif saja). `hours` = JSON string `[{ day, time, open }]` |
 | PUT 🔒 | `/content` | ubah pengaturan toko (sebagian/semua key di atas, tanpa `faq`/`about`) |
 | GET / POST 🔒 | `/content/faq` | `{ question, answer, order, isActive }` |
 | PUT / DELETE 🔒 | `/content/faq/:id` | |
 | GET / POST 🔒 | `/content/about` | multipart `{ title, content, order, isActive, image }` |
 | PUT / DELETE 🔒 | `/content/about/:id` | |
 
-`whatsapp` dipakai sebagai nomor tujuan checkout. Section `about` urutan pertama = kisah utama, sisanya kartu (Visi, Misi, …).
+Nama key = nama kolom `pengaturan_toko`. `status` = `buka | tutup`. `whatsapp` dipakai sebagai nomor tujuan checkout. Section `about` urutan pertama = kisah utama, sisanya kartu (Visi, Misi, …).
 
-## 11. Pesan kontak – tabel `kontak`
-
-| Method | Endpoint | Body / query | Keterangan |
-|---|---|---|---|
-| POST | `/contacts` | `{ name, email, phone?, message }` | formulir halaman Kontak |
-| GET 🔒 | `/contacts` | `status, search` | `{ messages, summary: { baru, dibaca, diproses, selesai } }` |
-| PATCH 🔒 | `/contacts/:id` | `{ status }` | |
-| DELETE 🔒 | `/contacts/:id` | – | |
-
-## 12. Laporan & dashboard
+## 10. Laporan & dashboard
 
 **GET 🔒 `/reports/sales?start=&end=`** (default 30 hari terakhir)
 
 ```json
 { "period": { "start": "…", "end": "…" },
-  "summary": { "revenue": 0, "orders": 0, "itemsSold": 0, "avgOrder": 0, "estimatedCost": 0, "estimatedProfit": 0,
+  "summary": { "revenue": 0, "orders": 0, "itemsSold": 0, "avgOrder": 0, "spending": 0, "grossProfit": 0,
                "fromWebsite": 0, "statusCount": { "pending": 0, "dikonfirmasi": 0, "diproses": 0, "dikirim": 0, "selesai": 0, "dibatalkan": 0 } },
-  "daily": [{ "date": "2026-12-01", "total": 0, "orders": 0 }],
-  "topProducts": [{ "productId": 1, "name": "…", "qty": 0, "revenue": 0, "estimatedCost": 0, "estimatedProfit": 0 }],
+  "daily": [{ "date": "2026-12-01", "total": 0, "orders": 0, "spending": 0 }],
+  "topProducts": [{ "productId": 1, "name": "…", "qty": 0, "revenue": 0, "spending": 0 }],
   "sales": [ /* objek penjualan */ ] }
 ```
 
-`estimatedCost` = jumlah terjual × `v_biaya_per_porsi` (komposisi × harga rata-rata bahan). `statusCount` = pesanan website yang masuk pada periode tersebut.
+`spending` & `grossProfit` dari view `v_ringkasan_harian` (laba kasar = penjualan − belanja, dihitung keseluruhan). `topProducts[].spending` = belanja yang ditandai untuk produk itu. `statusCount` = pesanan website yang masuk pada periode tersebut.
 
-**GET 🔒 `/reports/purchases?start=&end=`** → `period, summary { spending, transactions, materials, avgPerTransaction }, daily, byMaterial [{ materialId, name, unit, qty, total, count, avgPrice }], purchases`.
+**GET 🔒 `/reports/purchases?start=&end=`** → `period, summary { spending, transactions, items, avgPerTransaction, productSpending, generalSpending }, daily, byItem [{ name, unit, qty, total, count, avgPrice }], byProduct [{ productId, name, total, count }], purchases`. Barang dengan nama sama digabung; `qty`/`avgPrice` = `null` bila jumlahnya tidak dicatat.
 
-**GET 🔒 `/reports/products`** → isi view `v_laporan_produk` (sepanjang waktu): `[{ productId, name, qty, revenue, estimatedCost, estimatedProfit, positiveReviews, negativeReviews }]`.
+**GET 🔒 `/reports/products`** → isi view `v_laporan_produk` (sepanjang waktu): `[{ productId, name, qty, revenue, spending }]`.
 
-**GET 🔒 `/dashboard`** → `todayRevenue, monthRevenue, monthSpending, monthProfit, pendingOrders, processingOrders, totalOrders, totalSales, totalRevenue, totalProducts, activeProducts, totalCategories, totalPurchases, totalMaterials, totalReviews, totalActivities, newMessages, lowStock[], recentOrders[], sentiment { positif, negatif, belum }, last7 [{ date, total }]`.
+**GET 🔒 `/dashboard`** → `todayRevenue, monthRevenue, monthSpending, monthProfit, pendingOrders, processingOrders, totalOrders, totalSales, totalRevenue, totalProducts, activeProducts, totalCategories, totalPurchases, totalReviews, totalActivities, lowStock[], recentOrders[], sentiment { positif, negatif, belum }, last7 [{ date, total }]`.

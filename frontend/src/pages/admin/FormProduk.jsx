@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { FiUpload, FiImage, FiX, FiCornerUpLeft, FiSave, FiLayers, FiPlus, FiTrash2 } from 'react-icons/fi';
-import { productApi, categoryApi, materialApi } from '../../services';
+import { FiUpload, FiImage, FiX, FiCornerUpLeft, FiSave } from 'react-icons/fi';
+import { productApi, categoryApi } from '../../services';
 import { useFetch } from '../../utils/useFetch';
 import { useToast } from '../../components/common/ToastContext';
-import { Loader, ErrorState, CardTitle } from '../../components/common/Feedback';
+import { Loader, ErrorState } from '../../components/common/Feedback';
 import { PageHeader } from '../../components/admin/PageHeader';
 import { Field } from '../../components/common/Form';
 import { readImageFile } from '../../utils/image';
-import { formatRupiah } from '../../utils/format';
 import { assetUrl } from '../../utils/config';
-import { btn, cardPad, cn, inputCls, optionCard, radioDot, selectCls } from '../../utils/ui';
+import { btn, cardPad, inputCls, optionCard, radioDot, selectCls } from '../../utils/ui';
 
 function YesNo({ name, value, onChange }) {
   return (
@@ -42,17 +41,15 @@ const EMPTY = {
   isActive: true,
   canFry: false,
   fryPrice: '',
-  composition: [],
 };
 
-/** Use case: Manajemen Produk – halaman Tambah / Edit Produk (A10 & A11 di Figma) + komposisi bahan. */
+/** Use case: Manajemen Produk – halaman Tambah / Edit Produk (A10 & A11 di Figma). */
 export default function FormProduk() {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const toast = useToast();
   const categories = useFetch(() => categoryApi.list());
-  const materials = useFetch(() => materialApi.list());
   const product = useFetch(() => (isEdit ? productApi.get(id) : Promise.resolve(null)), [id]);
   const [form, setForm] = useState(EMPTY);
   const [fileName, setFileName] = useState('');
@@ -75,7 +72,6 @@ export default function FormProduk() {
         isActive: p.isActive,
         canFry: p.canFry,
         fryPrice: p.fryPrice || '',
-        composition: (p.composition || []).map((c) => ({ materialId: String(c.materialId), amount: c.amount })),
       });
       setFileName(p.image ? p.image.split('/').pop().slice(0, 40) : '');
     }
@@ -108,8 +104,6 @@ export default function FormProduk() {
     if (!(Number(form.price) > 0)) errs.price = 'Harga harus lebih dari 0';
     if (form.stock === '' || Number(form.stock) < 0) errs.stock = 'Isi stok (0 atau lebih)';
     if (form.canFry && !(Number(form.fryPrice) >= 0 && form.fryPrice !== '')) errs.fryPrice = 'Isi biaya goreng';
-    const comp = form.composition.filter((c) => c.materialId);
-    if (comp.some((c) => !(Number(c.amount) > 0))) errs.composition = 'Takaran harus lebih dari 0';
     setErrors(errs);
     if (Object.keys(errs).length) {
       toast.error('Ada isian yang belum benar');
@@ -123,7 +117,6 @@ export default function FormProduk() {
         stock: Number(form.stock),
         categoryId: Number(form.categoryId),
         fryPrice: Number(form.fryPrice) || 0,
-        composition: form.composition.filter((c) => c.materialId).map((c) => ({ materialId: Number(c.materialId), amount: Number(c.amount) })),
       };
       if (isEdit) await productApi.update(id, payload);
       else await productApi.create(payload);
@@ -185,7 +178,7 @@ export default function FormProduk() {
           </Field>
         </div>
 
-        <div className={cn(cardPad, 'lg:row-span-2')}>
+        <div className={cardPad}>
           <Field label="Nama produk" error={errors.name} htmlFor="pf-name">
             <input className={inputCls} id="pf-name" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Mis. Keripik usus pedas" maxLength={200} />
           </Field>
@@ -200,7 +193,7 @@ export default function FormProduk() {
               value={form.description}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value, descriptionByAi: false }))}
               placeholder="Ceritakan rasa dan keunggulannya"
-              maxLength={1000}
+              maxLength={2000}
             />
           </Field>
           <div className="grid gap-x-3 sm:grid-cols-2">
@@ -237,14 +230,6 @@ export default function FormProduk() {
           )}
         </div>
 
-        <CompositionEditor
-          rows={form.composition}
-          onChange={(v) => set('composition', v)}
-          materials={materials.data || []}
-          price={Number(form.price) || 0}
-          error={errors.composition}
-        />
-
         <div className="fixed inset-x-0 bottom-0 z-[120] flex gap-2.5 border-t border-line bg-bg/95 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] backdrop-blur-sm lg:left-[260px] lg:justify-end lg:pr-7">
           <button type="button" className={btn('soft', 'lg', 'flex-1 lg:min-w-40 lg:flex-none')} onClick={() => navigate('/admin/produk')}>
             <FiCornerUpLeft /> Batal
@@ -255,79 +240,5 @@ export default function FormProduk() {
         </div>
       </form>
     </>
-  );
-}
-
-/** Komposisi bahan (tabel komposisi_produk): takaran bahan untuk 1 porsi produk terjual. */
-function CompositionEditor({ rows, onChange, materials, price, error }) {
-  const map = Object.fromEntries(materials.map((m) => [String(m.id), m]));
-  const used = new Set(rows.map((r) => r.materialId));
-  const setRow = (i, patch) => onChange(rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
-  const cost = rows.reduce((s, r) => s + (Number(r.amount) || 0) * (map[r.materialId]?.avgPrice || 0), 0);
-  const missingPrice = rows.some((r) => r.materialId && map[r.materialId] && map[r.materialId].avgPrice === null);
-
-  return (
-    <div className={cn(cardPad, 'lg:col-start-1 lg:row-start-2')}>
-      <CardTitle icon={FiLayers} title="Komposisi" subtitle="Takaran per porsi untuk hitung modal & laba" />
-      <div className="flex flex-col gap-2">
-        {rows.map((r, i) => {
-          const m = map[r.materialId];
-          return (
-            <div key={i} className="grid grid-cols-[1fr_92px_36px] items-center gap-2">
-              <select className={selectCls} value={r.materialId} onChange={(e) => setRow(i, { materialId: e.target.value })} aria-label="Bahan">
-                <option value="">Pilih bahan</option>
-                {materials
-                  .filter((x) => x.isActive || String(x.id) === r.materialId)
-                  .map((x) => (
-                    <option key={x.id} value={x.id} disabled={used.has(String(x.id)) && String(x.id) !== r.materialId}>
-                      {x.name}
-                    </option>
-                  ))}
-              </select>
-              <div className="relative">
-                <input
-                  className={cn(inputCls, 'pr-9')}
-                  type="number"
-                  min="0"
-                  step="0.0001"
-                  value={r.amount}
-                  onChange={(e) => setRow(i, { amount: e.target.value })}
-                  placeholder="0"
-                  aria-label="Takaran/porsi"
-                />
-                <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[10px] text-subtle">{m?.unit || ''}</span>
-              </div>
-              <button
-                type="button"
-                className="grid size-9 place-items-center rounded-full border-0 bg-transparent text-subtle hover:bg-danger-soft hover:text-danger"
-                onClick={() => onChange(rows.filter((_, idx) => idx !== i))}
-                aria-label="Hapus bahan"
-              >
-                <FiTrash2 />
-              </button>
-            </div>
-          );
-        })}
-        {error && <p className="text-[11px] text-danger">{error}</p>}
-        <button type="button" className={btn('soft', 'sm', 'self-start')} onClick={() => onChange([...rows, { materialId: '', amount: '' }])}>
-          <FiPlus /> Tambah bahan
-        </button>
-      </div>
-      {rows.some((r) => r.materialId) && (
-        <div className="mt-3 rounded-xl bg-bg p-3 text-xs">
-          <div className="flex justify-between gap-3">
-            <span className="text-muted">Modal bahan/porsi</span>
-            <strong>{formatRupiah(Math.round(cost))}</strong>
-          </div>
-          {price > 0 && (
-            <div className="mt-1 flex justify-between gap-3">
-              <span className="text-muted">Laba kotor/porsi</span>
-              <strong className={price - cost >= 0 ? 'text-success' : 'text-danger'}>{formatRupiah(Math.round(price - cost))}</strong>
-            </div>
-          )}
-          {missingPrice && <p className="mt-1.5 text-[10.5px] text-subtle">Bahan yang belum pernah dibeli belum dihitung.</p>}
-        </div>
-      )}
-    </div>
   );
 }

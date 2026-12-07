@@ -22,8 +22,6 @@ import FormProduk from './pages/admin/FormProduk';
 import KelolaKategori from './pages/admin/KelolaKategori';
 import KelolaPesanan from './pages/admin/KelolaPesanan';
 import KelolaPenjualan from './pages/admin/KelolaPenjualan';
-import KelolaBahanBaku from './pages/admin/KelolaBahanBaku';
-import PesanMasuk from './pages/admin/PesanMasuk';
 import BelanjaBahanBaku from './pages/admin/BelanjaBahanBaku';
 import LaporanPenjualan from './pages/admin/LaporanPenjualan';
 import LaporanBelanja from './pages/admin/LaporanBelanja';
@@ -65,13 +63,11 @@ export default function App() {
         <Route path="pesanan" element={<KelolaPesanan />} />
         <Route path="penjualan" element={<KelolaPenjualan />} />
         <Route path="belanja" element={<BelanjaBahanBaku />} />
-        <Route path="bahan" element={<KelolaBahanBaku />} />
         <Route path="laporan/penjualan" element={<LaporanPenjualan />} />
         <Route path="laporan/belanja" element={<LaporanBelanja />} />
         <Route path="ulasan" element={<UlasanSentimen />} />
         <Route path="kegiatan" element={<KelolaKegiatan />} />
         <Route path="konten" element={<KelolaKonten />} />
-        <Route path="pesan" element={<PesanMasuk />} />
       </Route>
     </Routes>
   );

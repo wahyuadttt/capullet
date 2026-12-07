@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { FiTrash2, FiMessageSquare, FiStar, FiSmile, FiMeh, FiFrown, FiPieChart, FiEye, FiEyeOff, FiCpu } from 'react-icons/fi';
-import { reviewApi, productApi } from '../../services';
+import { reviewApi } from '../../services';
 import { useFetch, useDebounce } from '../../utils/useFetch';
 import { useToast } from '../../components/common/ToastContext';
 import { EmptyState, CardTitle, Badge } from '../../components/common/Feedback';
@@ -22,14 +22,13 @@ export default function UlasanSentimen() {
   const toast = useToast();
   const [search, setSearch] = useState('');
   const [sentiment, setSentiment] = useState('');
-  const [productId, setProductId] = useState('');
+  const [source, setSource] = useState('');
   const [rating, setRating] = useState('');
   const [status, setStatus] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
   const q = useDebounce(search);
-  const params = { search: q, sentiment, productId, rating, status };
+  const params = { search: q, sentiment, source, rating, status };
   const reviews = useFetch(() => reviewApi.list(params), [JSON.stringify(params)]);
-  const products = useFetch(() => productApi.list({ includeInactive: 'true', sort: 'name_asc' }));
   const [deleting, setDeleting] = useState(null);
 
   const summary = reviews.data?.summary;
@@ -133,13 +132,10 @@ export default function UlasanSentimen() {
             <option value="active">Ditampilkan</option>
             <option value="hidden">Disembunyikan</option>
           </select>
-          <select className={selectCls} value={productId} onChange={(e) => setProductId(e.target.value)} aria-label="Saring produk">
-            <option value="">Semua produk</option>
-            {(products.data || []).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
+          <select className={selectCls} value={source} onChange={(e) => setSource(e.target.value)} aria-label="Saring sumber">
+            <option value="">Semua sumber</option>
+            <option value="asli">Asli</option>
+            <option value="dummy">Dummy</option>
           </select>
         </div>
       </div>
@@ -153,7 +149,6 @@ export default function UlasanSentimen() {
           empty={<EmptyState icon={FiMessageSquare} title="Tidak ada ulasan" text="Coba ganti pilihan saringan." />}
           columns={[
             { key: 'name', label: 'Pembeli', render: (r) => <CellStack title={r.name} sub={[r.profile, formatDate(r.createdAt)].filter(Boolean).join(' · ')} /> },
-            { key: 'productName', label: 'Produk', render: (r) => r.productName || <span className="text-subtle">Umum</span> },
             { key: 'rating', label: 'Rating', render: (r) => (r.rating ? <StarRating value={r.rating} size="sm" /> : <span className="text-subtle">–</span>) },
             {
               key: 'comment',

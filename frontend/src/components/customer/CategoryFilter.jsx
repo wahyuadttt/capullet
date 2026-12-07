@@ -85,20 +85,6 @@ export function FilterPanel({ value, onChange, showStatus = false }) {
           <input className={inputCls} type="number" min="0" inputMode="numeric" placeholder="Rp maks" value={value.maxPrice} onChange={(e) => set('maxPrice', e.target.value)} aria-label="Harga maksimum" />
         </div>
       </div>
-      <div className="mb-4">
-        <h4 className="mb-2 text-xs font-bold">Rating</h4>
-        <div className="flex flex-wrap gap-2">
-          {[
-            ['', 'Semua'],
-            ['4', '4★+'],
-            ['3', '3★+'],
-          ].map(([v, l]) => (
-            <button type="button" key={l} className={chip(value.minRating === v)} onClick={() => set('minRating', v)}>
-              {l}
-            </button>
-          ))}
-        </div>
-      </div>
       {showStatus && (
         <div className="mb-4">
           <h4 className="mb-2 text-xs font-bold">Status</h4>
@@ -123,9 +109,9 @@ export function FilterPanel({ value, onChange, showStatus = false }) {
   );
 }
 
-export const EMPTY_FILTERS = { search: '', category: '', minPrice: '', maxPrice: '', minRating: '', inStock: false, sort: 'popular', status: '' };
+export const EMPTY_FILTERS = { search: '', category: '', minPrice: '', maxPrice: '', inStock: false, sort: 'popular', status: '' };
 
-export const countActiveFilters = (f) => [f.minPrice, f.maxPrice, f.minRating, f.inStock, f.status].filter(Boolean).length;
+export const countActiveFilters = (f) => [f.minPrice, f.maxPrice, f.inStock, f.status].filter(Boolean).length;
 
 /** Ubah state filter menjadi query parameter API */
 export const filtersToParams = (f) => ({
@@ -133,7 +119,6 @@ export const filtersToParams = (f) => ({
   category: f.category,
   minPrice: f.minPrice,
   maxPrice: f.maxPrice,
-  minRating: f.minRating,
   inStock: f.inStock ? 'true' : '',
   sort: f.sort,
   status: f.status,

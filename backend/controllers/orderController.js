@@ -24,7 +24,6 @@ const mapOrder = (o, items = []) => ({
   code: o.order_number,
   customerName: o.customer_name,
   phone: o.customer_phone || '',
-  email: o.customer_email || '',
   address: o.customer_address || '',
   deliveryMethod: o.delivery_method || 'pickup',
   paymentMethod: o.payment_method || 'transfer',
@@ -62,7 +61,6 @@ const validateCustomer = (b) => {
   if (!trim(b.customerName)) errors.customerName = 'Nama wajib diisi';
   else if (trim(b.customerName).length > 100) errors.customerName = 'Maksimal 100 karakter';
   if (!isValidPhone(b.phone)) errors.phone = 'Nomor WhatsApp tidak valid';
-  if (b.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trim(b.email))) errors.email = 'Email tidak valid';
   if (b.deliveryMethod && !DELIVERY.includes(b.deliveryMethod)) errors.deliveryMethod = 'Metode pengambilan tidak valid';
   if (b.paymentMethod && !PAYMENT.includes(b.paymentMethod)) errors.paymentMethod = 'Metode pembayaran tidak valid';
   if (b.deliveryMethod === 'kurir' && !trim(b.address)) errors.address = 'Alamat wajib diisi untuk pengantaran';
@@ -140,13 +138,12 @@ exports.create = async (req, res) => {
     const items = await buildItems(conn, b.items);
     const subtotal = items.reduce((s, it) => s + it.subtotal, 0);
     const result = await query(
-      `INSERT INTO orders (order_number, customer_name, customer_phone, customer_email, customer_address, subtotal, shipping_cost,
-         total_amount, payment_method, status, notes, delivery_method) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO orders (order_number, customer_name, customer_phone, customer_address, subtotal, shipping_cost,
+         total_amount, payment_method, status, notes, delivery_method) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         `TMP-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         trim(b.customerName),
         normalizePhone(b.phone),
-        trim(b.email) || null,
         b.deliveryMethod === 'kurir' ? trim(b.address) : trim(b.address) || '',
         subtotal,
         0, // ongkos kirim kurir dikonfirmasi admin via WhatsApp
@@ -207,12 +204,11 @@ exports.update = async (req, res) => {
     const subtotal = finalItems.reduce((s, it) => s + it.subtotal, 0);
     const shipping = Math.max(0, Number(b.shippingCost ?? current.shippingCost) || 0);
     await query(
-      `UPDATE orders SET customer_name = ?, customer_phone = ?, customer_email = ?, customer_address = ?, delivery_method = ?, payment_method = ?,
+      `UPDATE orders SET customer_name = ?, customer_phone = ?, customer_address = ?, delivery_method = ?, payment_method = ?,
          notes = ?, subtotal = ?, shipping_cost = ?, total_amount = ?, status = ? WHERE id_order = ?`,
       [
         trim(b.customerName),
         normalizePhone(b.phone),
-        trim(b.email) || null,
         trim(b.address),
         b.deliveryMethod || current.deliveryMethod,
         b.paymentMethod || current.paymentMethod,

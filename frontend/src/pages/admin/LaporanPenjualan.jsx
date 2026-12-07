@@ -83,8 +83,8 @@ export default function LaporanPenjualan() {
           <StatGrid>
             <StatCard icon={LuBanknote} tone="navy" label="Omzet" value={formatRupiah(data.summary.revenue)} />
             <StatCard icon={FiShoppingBag} tone="sky" label="Transaksi" value={formatNumber(data.summary.orders)} hint={`${formatNumber(data.summary.itemsSold)} terjual`} />
-            <StatCard icon={FiLayers} tone="amber" label="Modal bahan" value={formatRupiah(data.summary.estimatedCost)} />
-            <StatCard icon={FiTrendingUp} tone="blue" label="Laba kotor" value={formatRupiah(data.summary.estimatedProfit)} />
+            <StatCard icon={FiLayers} tone="amber" label="Belanja" value={formatRupiah(data.summary.spending)} />
+            <StatCard icon={FiTrendingUp} tone="blue" label="Laba kotor" value={formatRupiah(data.summary.grossProfit)} hint="Omzet − belanja" />
           </StatGrid>
 
           <div className={cn(cardPad, 'break-inside-avoid')}>
@@ -108,7 +108,7 @@ export default function LaporanPenjualan() {
           <div className="mt-3 grid gap-3 lg:grid-cols-2 lg:items-start [&>*]:min-w-0">
             <div className={cardPad}>
               <h3 className="mb-1 text-sm font-extrabold">Per produk</h3>
-              <p className="mb-3 text-[10.5px] text-subtle">Modal dihitung dari takaran × harga rata² bahan.</p>
+              <p className="mb-3 text-[10.5px] text-subtle">Belanja = barang yang dicatat untuk produk ini.</p>
               <DataTable
                 rowKey="productId"
                 rows={data.topProducts}
@@ -117,8 +117,7 @@ export default function LaporanPenjualan() {
                   { key: 'name', label: 'Produk' },
                   { key: 'qty', label: 'Terjual', align: 'right' },
                   { key: 'revenue', label: 'Omzet', align: 'right', render: (p) => formatRupiah(p.revenue) },
-                  { key: 'estimatedCost', label: 'Modal', align: 'right', render: (p) => formatRupiah(p.estimatedCost) },
-                  { key: 'estimatedProfit', label: 'Laba', align: 'right', render: (p) => <strong>{formatRupiah(p.estimatedProfit)}</strong> },
+                  { key: 'spending', label: 'Belanja', align: 'right', render: (p) => (p.spending ? formatRupiah(p.spending) : '–') },
                 ]}
               />
             </div>

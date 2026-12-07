@@ -9,11 +9,3 @@ export const activityApi = {
   remove: (id) => api.del(`/activities/${id}`),
 };
 
-export const contactApi = {
-  /** Publik: kirim pesan dari halaman Kontak */
-  send: (data) => api.post('/contacts', data),
-  /** Admin – params: status, search */
-  list: (params) => api.get('/contacts', params),
-  updateStatus: (id, status) => api.patch(`/contacts/${id}`, { status }),
-  remove: (id) => api.del(`/contacts/${id}`),
-};

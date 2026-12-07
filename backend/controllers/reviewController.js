@@ -1,5 +1,6 @@
 /**
  * Use case: Buat Ulasan (pelanggan) & Lihat Ulasan dan Sentimen (admin) – tabel testimoni.
+ * Ulasan berlaku untuk TOKO, bukan per produk (sesuai capullet.sql).
  * Sentimen biner (positif / negatif) sesuai kolom testimoni.sentimen; NULL = belum dianalisis / tidak dapat ditentukan.
  */
 const { query } = require('../config/db');
@@ -58,8 +59,6 @@ exports.analyzeSentiment = analyzeSentiment;
 
 const mapReview = (r) => ({
   id: r.id_testimoni,
-  productId: r.id_produk,
-  productName: r.nama_produk ?? null,
   name: r.nama_pemberi,
   profile: r.profil || '',
   rating: r.rating === null || r.rating === undefined ? null : Number(r.rating),
@@ -73,22 +72,11 @@ const mapReview = (r) => ({
   createdAt: toIso(r.created_at),
 });
 
-const SELECT = 'SELECT t.*, p.nama_produk FROM testimoni t LEFT JOIN produk p ON p.id_produk = t.id_produk';
+const SELECT = 'SELECT t.* FROM testimoni t';
 
-// GET /api/products/:id/reviews  (publik – hanya ulasan aktif)
-exports.listByProduct = async (req, res) => {
-  const rows = await query(`${SELECT} WHERE t.id_produk = ? AND t.is_aktif = 1 ORDER BY t.created_at DESC, t.id_testimoni DESC`, [req.params.id]);
-  ok(res, rows.map(mapReview));
-};
-
-// POST /api/products/:id/reviews atau POST /api/reviews { productId?, name, profile?, rating, comment }
+// POST /api/reviews { name, profile?, rating, comment }
 exports.create = async (req, res) => {
   const b = req.body || {};
-  const productId = Number(req.params.id || b.productId) || null;
-  if (productId) {
-    const [product] = await query('SELECT id_produk FROM produk WHERE id_produk = ? AND is_aktif = 1', [productId]);
-    if (!product) fail(404, 'Produk tidak ditemukan');
-  }
   const errors = {};
   const name = trim(b.name);
   const profile = trim(b.profile);
@@ -104,9 +92,9 @@ exports.create = async (req, res) => {
 
   const s = analyzeSentiment(comment, rating);
   const result = await query(
-    `INSERT INTO testimoni (id_produk, nama_pemberi, profil, rating, isi_testimoni, sumber, sentimen, skor_sentimen, model_sentimen, dianalisis_at)
-     VALUES (?, ?, ?, ?, ?, 'asli', ?, ?, ?, ?)`,
-    [productId, name, profile || null, rating, comment, s.label, s.score, MODEL, nowSql()],
+    `INSERT INTO testimoni (nama_pemberi, profil, rating, isi_testimoni, sumber, sentimen, skor_sentimen, model_sentimen, dianalisis_at)
+     VALUES (?, ?, ?, ?, 'asli', ?, ?, ?, ?)`,
+    [name, profile || null, rating, comment, s.label, s.score, MODEL, nowSql()],
   );
   const [row] = await query(`${SELECT} WHERE t.id_testimoni = ?`, [result.insertId]);
   ok(res, mapReview(row), 'Terima kasih atas ulasan Anda!', 201);
@@ -122,15 +110,11 @@ exports.latest = async (req, res) => {
   ok(res, rows.map(mapReview));
 };
 
-// GET /api/reviews?search=&sentiment=positif|negatif|belum&productId=&rating=&source=asli|dummy&status=active|hidden  (admin)
+// GET /api/reviews?search=&sentiment=positif|negatif|belum&rating=&source=asli|dummy&status=active|hidden  (admin)
 exports.list = async (req, res) => {
   const q = req.query;
   const where = [];
   const params = [];
-  if (q.productId) {
-    where.push('t.id_produk = ?');
-    params.push(Number(q.productId));
-  }
   if (q.rating) {
     where.push('t.rating = ?');
     params.push(Number(q.rating));
@@ -143,7 +127,7 @@ exports.list = async (req, res) => {
   if (q.status === 'hidden') where.push('t.is_aktif = 0');
   const search = trim(q.search).toLowerCase();
   if (search) {
-    where.push("LOWER(CONCAT(t.nama_pemberi, ' ', t.isi_testimoni, ' ', COALESCE(p.nama_produk, ''))) LIKE ?");
+    where.push("LOWER(CONCAT(t.nama_pemberi, ' ', t.isi_testimoni, ' ', COALESCE(t.profil, ''))) LIKE ?");
     params.push(`%${search}%`);
   }
   const rows = await query(`${SELECT} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY t.created_at DESC, t.id_testimoni DESC`, params);

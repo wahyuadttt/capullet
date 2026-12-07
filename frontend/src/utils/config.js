@@ -81,7 +81,6 @@ export const UNITS = ['kg', 'gram', 'liter', 'ml', 'butir', 'ikat', 'pak', 'jar'
 export const SORT_OPTIONS = [
   { value: 'popular', label: 'Terpopuler' },
   { value: 'newest', label: 'Terbaru' },
-  { value: 'rating', label: 'Rating tertinggi' },
   { value: 'price_asc', label: 'Termurah' },
   { value: 'price_desc', label: 'Termahal' },
   { value: 'name_asc', label: 'Nama A–Z' },

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { LuBanknote } from 'react-icons/lu';
-import { FiShoppingCart, FiClock, FiPackage, FiChevronRight, FiUser, FiTag, FiTruck, FiBarChart2, FiFileText, FiMessageSquare, FiGlobe, FiCalendar, FiEdit, FiShoppingBag, FiLayers, FiMail } from 'react-icons/fi';
+import { FiShoppingCart, FiClock, FiPackage, FiChevronRight, FiUser, FiTag, FiTruck, FiBarChart2, FiFileText, FiMessageSquare, FiGlobe, FiCalendar, FiEdit, FiShoppingBag } from 'react-icons/fi';
 import { reportApi } from '../../services';
 import { useFetch } from '../../utils/useFetch';
 import { Loader, ErrorState, CardTitle } from '../../components/common/Feedback';
@@ -25,13 +25,11 @@ export default function Dashboard() {
     { to: '/admin/pesanan', icon: FiShoppingCart, title: 'Pesanan online', sub: `${data.totalOrders} pesanan` },
     { to: '/admin/penjualan', icon: FiShoppingBag, title: 'Penjualan', sub: `${data.totalSales} transaksi` },
     { to: '/admin/belanja', icon: FiTruck, title: 'Belanja bahan', sub: `${data.totalPurchases} catatan` },
-    { to: '/admin/bahan', icon: FiLayers, title: 'Bahan baku', sub: `${data.totalMaterials} bahan` },
     { to: '/admin/laporan/penjualan', icon: FiBarChart2, title: 'Laporan penjualan', sub: 'Omzet & terlaris' },
     { to: '/admin/laporan/belanja', icon: FiFileText, title: 'Laporan belanja', sub: 'Pengeluaran bahan' },
     { to: '/admin/ulasan', icon: FiMessageSquare, title: 'Ulasan', sub: `${totalReviews} ulasan` },
     { to: '/admin/kegiatan', icon: FiCalendar, title: 'Kegiatan', sub: `${data.totalActivities ?? 0} kegiatan` },
     { to: '/admin/konten', icon: FiEdit, title: 'Konten toko', sub: 'Info, tentang, FAQ' },
-    { to: '/admin/pesan', icon: FiMail, title: 'Pesan masuk', sub: data.newMessages ? `${data.newMessages} pesan baru` : 'Formulir kontak' },
   ];
 
   const tile = 'flex min-w-0 items-center gap-2.5 rounded-card border p-3';

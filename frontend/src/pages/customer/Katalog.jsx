@@ -27,7 +27,6 @@ export default function ProductsPage() {
       category: searchParams.get('kategori') || '',
       minPrice: searchParams.get('min') || '',
       maxPrice: searchParams.get('max') || '',
-      minRating: searchParams.get('rating') || '',
       inStock: searchParams.get('tersedia') === '1',
       sort: searchParams.get('urut') || 'popular',
     }),
@@ -40,7 +39,6 @@ export default function ProductsPage() {
       kategori: next.category,
       min: next.minPrice,
       max: next.maxPrice,
-      rating: next.minRating,
       tersedia: next.inStock ? '1' : '',
       urut: next.sort === 'popular' ? '' : next.sort,
     };

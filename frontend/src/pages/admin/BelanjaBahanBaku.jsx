@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { FiPlus, FiEdit2, FiTrash2, FiTruck, FiLayers } from 'react-icons/fi';
-import { purchaseApi, materialApi } from '../../services';
+import { FiPlus, FiEdit2, FiTrash2, FiTruck } from 'react-icons/fi';
+import { purchaseApi, productApi } from '../../services';
 import { useFetch, useDebounce } from '../../utils/useFetch';
 import { useToast } from '../../components/common/ToastContext';
 import { EmptyState } from '../../components/common/Feedback';
@@ -12,12 +11,14 @@ import DataTable, { CellStack } from '../../components/admin/DataTable';
 import { SearchBox } from '../../components/customer/CategoryFilter';
 import { DateRangeFilter } from '../../components/common/Shared';
 import { formatRupiah, formatDate, formatNumber, toDateKey } from '../../utils/format';
+import { UNITS } from '../../utils/config';
 import { btn, cn, inputCls, selectCls } from '../../utils/ui';
 
 const rowBtn = 'grid size-9 place-items-center rounded-full border-0 bg-transparent text-[17px]';
-const itemsLabel = (p) => p.items.map((it) => `${it.materialName} ${formatNumber(it.qty)} ${it.unit}`).join(', ');
+const itemsLabel = (p) => p.items.map((it) => (it.qty ? `${it.name} ${formatNumber(it.qty)} ${it.unit}`.trim() : it.name)).join(', ');
+const EMPTY_ITEM = { name: '', qty: '', unit: '', subtotal: '', productId: '' };
 
-/** Use case: Kelola Belanja Bahan Baku – satu catatan belanja berisi beberapa bahan (belanja & detail_belanja). */
+/** Use case: Kelola Belanja – satu catatan belanja berisi beberapa barang (tabel belanja & detail_belanja). */
 export default function BelanjaBahanBaku() {
   const toast = useToast();
   const [search, setSearch] = useState('');
@@ -50,19 +51,14 @@ export default function BelanjaBahanBaku() {
         title="Belanja bahan"
         subtitle="Catat setiap pembelian bahan"
         actions={
-          <>
-            <Link to="/admin/bahan" className={btn('soft', 'md', 'h-9 rounded-[10px]')}>
-              <FiLayers /> Bahan Baku
-            </Link>
-            <button type="button" className={btn('dark', 'md', 'h-9 rounded-[10px]')} onClick={() => setEditing({})}>
-              <FiPlus /> Catat belanja
-            </button>
-          </>
+          <button type="button" className={btn('dark', 'md', 'h-9 rounded-[10px]')} onClick={() => setEditing({})}>
+            <FiPlus /> Catat belanja
+          </button>
         }
       />
       <div className="mb-3 flex flex-col gap-2">
         <div className="lg:max-w-[440px]">
-          <SearchBox value={search} onChange={setSearch} placeholder="Cari bahan…" />
+          <SearchBox value={search} onChange={setSearch} placeholder="Cari barang…" />
         </div>
         <DateRangeFilter value={range} onChange={setRange} allowEmpty />
       </div>
@@ -76,8 +72,8 @@ export default function BelanjaBahanBaku() {
           empty={<EmptyState icon={FiTruck} title="Belum ada belanja" text="Catat belanja bahan pertamamu." />}
           columns={[
             { key: 'date', label: 'Tanggal', render: (p) => <CellStack title={formatDate(p.date)} sub={`Belanja #${p.id}`} /> },
-            { key: 'items', label: 'Bahan', render: (p) => <CellStack title={itemsLabel(p)} sub={p.note} /> },
-            { key: 'count', label: 'Item', align: 'right', render: (p) => `${p.items.length} bahan` },
+            { key: 'items', label: 'Barang', render: (p) => <CellStack title={itemsLabel(p)} sub={p.note} /> },
+            { key: 'count', label: 'Item', align: 'right', render: (p) => `${p.items.length} barang` },
             { key: 'total', label: 'Total', align: 'right', render: (p) => <strong>{formatRupiah(p.total)}</strong> },
             {
               key: 'actions',
@@ -128,36 +124,56 @@ export default function BelanjaBahanBaku() {
 function PurchaseForm({ purchase, onClose, onSaved }) {
   const toast = useToast();
   const isEdit = Boolean(purchase.id);
-  const materials = useFetch(() => materialApi.list());
+  const suggestions = useFetch(() => purchaseApi.items());
+  const products = useFetch(() => productApi.list({ includeInactive: 'true', sort: 'name_asc' }));
   const [form, setForm] = useState({
     date: purchase.date || toDateKey(),
     note: purchase.note || '',
-    items: purchase.items?.map((it) => ({ materialId: String(it.materialId), qty: it.qty, unitPrice: it.unitPrice })) || [{ materialId: '', qty: '', unitPrice: '' }],
+    items: purchase.items?.map((it) => ({
+      name: it.name,
+      qty: it.qty ?? '',
+      unit: it.unit || '',
+      subtotal: it.subtotal,
+      productId: it.productId ? String(it.productId) : '',
+    })) || [{ ...EMPTY_ITEM }],
   });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const setItem = (i, patch) => set('items', form.items.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
-  const all = materials.data || [];
-  const used = new Set(form.items.map((it) => it.materialId));
-  // bahan nonaktif tetap ditampilkan bila sudah dipakai di catatan ini
-  const options = all.filter((m) => m.isActive || used.has(String(m.id)));
-  const materialMap = Object.fromEntries(all.map((m) => [String(m.id), m]));
-  const total = form.items.reduce((s, it) => s + Math.round((Number(it.qty) || 0) * (Number(it.unitPrice) || 0)), 0);
+  const known = Object.fromEntries((suggestions.data || []).map((x) => [x.name.toLowerCase(), x]));
+  const total = form.items.reduce((s, it) => s + (Math.round(Number(it.subtotal)) || 0), 0);
+
+  // nama barang yang pernah dibeli → isi satuan otomatis bila masih kosong
+  const onName = (i, name) => {
+    const hit = known[name.trim().toLowerCase()];
+    setItem(i, hit && !form.items[i].unit ? { name, unit: hit.unit } : { name });
+  };
 
   const submit = async (e) => {
     e.preventDefault();
-    const items = form.items.filter((it) => it.materialId);
+    const items = form.items.filter((it) => it.name.trim() || it.subtotal !== '');
     const errs = {};
     if (!form.date) errs.date = 'Pilih tanggal belanja';
-    if (!items.length) errs.items = 'Tambah minimal 1 bahan';
-    else if (items.some((it) => !(Number(it.qty) > 0))) errs.items = 'Jumlah harus lebih dari 0';
-    else if (items.some((it) => it.unitPrice === '' || !(Number(it.unitPrice) >= 0))) errs.items = 'Isi harga satuan';
+    if (!items.length) errs.items = 'Tambah minimal 1 barang';
+    else if (items.some((it) => !it.name.trim())) errs.items = 'Isi nama barang';
+    else if (items.some((it) => it.subtotal === '' || !(Number(it.subtotal) >= 0))) errs.items = 'Isi harga';
+    else if (items.some((it) => it.qty !== '' && !(Number(it.qty) > 0))) errs.items = 'Jumlah harus lebih dari 0, atau kosongkan';
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setSaving(true);
     try {
-      const payload = { date: form.date, note: form.note, items: items.map((it) => ({ materialId: Number(it.materialId), qty: Number(it.qty), unitPrice: Number(it.unitPrice) })) };
+      const payload = {
+        date: form.date,
+        note: form.note,
+        items: items.map((it) => ({
+          name: it.name.trim(),
+          qty: it.qty === '' ? null : Number(it.qty),
+          unit: it.qty === '' ? '' : it.unit.trim(),
+          subtotal: Number(it.subtotal),
+          productId: Number(it.productId) || null,
+        })),
+      };
       if (isEdit) await purchaseApi.update(purchase.id, payload);
       else await purchaseApi.create(payload);
       toast.success(isEdit ? 'Belanja diperbarui' : 'Belanja dicatat');
@@ -169,6 +185,8 @@ function PurchaseForm({ purchase, onClose, onSaved }) {
       setSaving(false);
     }
   };
+
+  const small = 'text-[10px] font-semibold text-subtle';
 
   return (
     <Modal
@@ -196,71 +214,81 @@ function PurchaseForm({ purchase, onClose, onSaved }) {
             <input className={inputCls} id="pf-date" type="date" value={form.date} max={toDateKey()} onChange={(e) => set('date', e.target.value)} />
           </Field>
           <Field label="Catatan" hint="Opsional, mis. nama toko" error={errors.note} htmlFor="pf-note">
-            <input className={inputCls} id="pf-note" value={form.note} onChange={(e) => set('note', e.target.value)} />
+            <input className={inputCls} id="pf-note" value={form.note} onChange={(e) => set('note', e.target.value)} maxLength={500} />
           </Field>
         </div>
-        <Field label="Bahan dibeli" error={errors.items}>
+        <Field label="Barang dibeli" hint="Jumlah dan produk boleh dikosongkan." error={errors.items}>
           <div className="flex flex-col gap-2.5">
-            <div className="hidden grid-cols-[1fr_96px_130px_36px] gap-2 text-[10px] font-semibold text-subtle sm:grid">
-              <span>Bahan baku</span>
-              <span>Jumlah</span>
-              <span>Harga satuan</span>
+            <div className="hidden grid-cols-[1fr_80px_88px_112px_128px_36px] gap-2 sm:grid">
+              <span className={small}>Nama barang</span>
+              <span className={small}>Jumlah</span>
+              <span className={small}>Satuan</span>
+              <span className={small}>Harga</span>
+              <span className={small}>Untuk produk</span>
               <span />
             </div>
-            {form.items.map((it, i) => {
-              const m = materialMap[it.materialId];
-              const sub = Math.round((Number(it.qty) || 0) * (Number(it.unitPrice) || 0));
-              return (
-                <div key={i} className="grid grid-cols-[1fr_96px_36px] items-center gap-2 rounded-xl border border-line-3 p-2 sm:grid-cols-[1fr_96px_130px_36px] sm:border-0 sm:p-0">
-                  <select
-                    className={selectCls}
-                    value={it.materialId}
-                    onChange={(e) => setItem(i, { materialId: e.target.value, unitPrice: it.unitPrice === '' ? materialMap[e.target.value]?.avgPrice ?? '' : it.unitPrice })}
-                    aria-label="Bahan baku"
-                  >
-                    <option value="">Pilih bahan</option>
-                    {options.map((x) => (
-                      <option key={x.id} value={x.id} disabled={used.has(String(x.id)) && String(x.id) !== it.materialId}>
-                        {x.name} ({x.unit})
-                      </option>
-                    ))}
-                  </select>
-                  <div className="relative">
-                    <input className={cn(inputCls, 'pr-11')} type="number" min="0" step="0.01" value={it.qty} onChange={(e) => setItem(i, { qty: e.target.value })} placeholder="0" aria-label="Jumlah" />
-                    <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[10px] text-subtle">{m?.unit || ''}</span>
-                  </div>
+            {form.items.map((it, i) => (
+              <div
+                key={i}
+                className="grid grid-cols-2 items-center gap-2 rounded-xl border border-line-3 p-2 sm:grid-cols-[1fr_80px_88px_112px_128px_36px] sm:border-0 sm:p-0"
+              >
+                <div className="col-span-2 flex items-center gap-2 sm:contents">
                   <input
-                    className={cn(inputCls, 'col-span-2 sm:col-span-1')}
-                    type="number"
-                    min="0"
-                    value={it.unitPrice}
-                    onChange={(e) => setItem(i, { unitPrice: e.target.value })}
-                    placeholder="Harga satuan"
-                    aria-label="Harga satuan"
+                    className={cn(inputCls, 'min-w-0 flex-1')}
+                    list="purchase-item-names"
+                    value={it.name}
+                    onChange={(e) => onName(i, e.target.value)}
+                    placeholder="Mis. Kulit ayam"
+                    maxLength={150}
+                    aria-label="Nama barang"
                   />
                   <button
                     type="button"
-                    className="col-start-3 row-start-1 grid size-9 place-items-center rounded-full border-0 bg-transparent text-subtle hover:bg-danger-soft hover:text-danger disabled:opacity-40 sm:col-start-auto sm:row-start-auto"
+                    className="grid size-9 shrink-0 place-items-center rounded-full border-0 bg-transparent text-subtle hover:bg-danger-soft hover:text-danger disabled:opacity-40 sm:order-last"
                     onClick={() => set('items', form.items.filter((_, idx) => idx !== i))}
                     disabled={form.items.length === 1}
-                    aria-label="Hapus bahan ini"
+                    aria-label="Hapus barang ini"
                   >
                     <FiTrash2 />
                   </button>
-                  {sub > 0 && <span className="col-span-full -mt-1 text-right text-[10.5px] text-muted sm:pr-11">Subtotal {formatRupiah(sub)}</span>}
                 </div>
-              );
-            })}
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className={btn('soft', 'sm')} onClick={() => set('items', [...form.items, { materialId: '', qty: '', unitPrice: '' }])}>
-                <FiPlus /> Tambah bahan
-              </button>
-              <span className="text-[10.5px] text-subtle">
-                Bahan belum ada? Tambah di <Link to="/admin/bahan" className="font-semibold text-link">Bahan Baku</Link>.
-              </span>
-            </div>
+                <input className={inputCls} type="number" min="0" step="0.01" inputMode="decimal" value={it.qty} onChange={(e) => setItem(i, { qty: e.target.value })} placeholder="Jumlah" aria-label="Jumlah" />
+                <input
+                  className={inputCls}
+                  list="purchase-units"
+                  value={it.unit}
+                  onChange={(e) => setItem(i, { unit: e.target.value })}
+                  placeholder="Satuan"
+                  maxLength={20}
+                  disabled={it.qty === ''}
+                  aria-label="Satuan"
+                />
+                <input className={inputCls} type="number" min="0" inputMode="numeric" value={it.subtotal} onChange={(e) => setItem(i, { subtotal: e.target.value })} placeholder="Harga" aria-label="Harga" />
+                <select className={selectCls} value={it.productId} onChange={(e) => setItem(i, { productId: e.target.value })} aria-label="Untuk produk">
+                  <option value="">Belanja umum</option>
+                  {(products.data || []).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ))}
+            <button type="button" className={btn('soft', 'sm', 'self-start')} onClick={() => set('items', [...form.items, { ...EMPTY_ITEM }])}>
+              <FiPlus /> Tambah barang
+            </button>
           </div>
         </Field>
+        <datalist id="purchase-item-names">
+          {(suggestions.data || []).map((x) => (
+            <option key={x.name} value={x.name} />
+          ))}
+        </datalist>
+        <datalist id="purchase-units">
+          {UNITS.map((u) => (
+            <option key={u} value={u} />
+          ))}
+        </datalist>
       </form>
     </Modal>
   );

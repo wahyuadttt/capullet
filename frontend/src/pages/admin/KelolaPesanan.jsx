@@ -216,7 +216,6 @@ function OrderDetail({ order, onClose, onStatus }) {
           ['Tanggal', formatDateTime(order.createdAt)],
           ['Pembeli', order.customerName],
           ['WhatsApp', order.phone || '–'],
-          ['Email', order.email],
           ['Pengiriman', DELIVERY_METHODS[order.deliveryMethod] || order.deliveryMethod],
           ['Alamat', order.address],
           ['Pembayaran', PAYMENT_METHODS[order.paymentMethod] || order.paymentMethod],
@@ -254,7 +253,6 @@ function OrderForm({ order, onClose, onSaved }) {
   const [form, setForm] = useState({
     customerName: order.customerName || '',
     phone: order.phone || '',
-    email: order.email || '',
     shippingCost: order.shippingCost || 0,
     deliveryMethod: order.deliveryMethod || 'pickup',
     address: order.address || '',
@@ -330,9 +328,6 @@ function OrderForm({ order, onClose, onSaved }) {
           </Field>
           <Field label="WhatsApp" error={errors.phone} htmlFor="sf-phone">
             <input className={inputCls} id="sf-phone" type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="0812…" />
-          </Field>
-          <Field label="Email" hint="Opsional" error={errors.email} htmlFor="sf-email">
-            <input className={inputCls} id="sf-email" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} />
           </Field>
           <Field label="Ongkir" hint="Isi setelah ongkir disepakati" htmlFor="sf-ship">
             <input className={inputCls} id="sf-ship" type="number" min="0" value={form.shippingCost} onChange={(e) => set('shippingCost', e.target.value)} />

@@ -1,15 +1,10 @@
-import { useState } from 'react';
-import { FiMessageCircle, FiInstagram, FiMail, FiNavigation, FiMapPin, FiClock, FiSend, FiCheckCircle } from 'react-icons/fi';
+import { FiMessageCircle, FiInstagram, FiMail, FiNavigation, FiMapPin, FiClock } from 'react-icons/fi';
 import { STORE } from '../../utils/config';
 import { useContent } from '../../services/contentService';
-import { contactApi } from '../../services';
-import { Field } from '../../components/common/Form';
-import { useToast } from '../../components/common/ToastContext';
-import { isValidPhone } from '../../utils/format';
 import { waLink } from '../../utils/formatLinkWhatsApp';
 import { Page, PageHead, Section, SectionHead } from '../../components/customer/PublicUI';
 import { Badge, CardTitle } from '../../components/common/Feedback';
-import { btn, card, cn, inputCls } from '../../utils/ui';
+import { btn, card, cn } from '../../utils/ui';
 
 /** Status buka/tutup berdasarkan jam operasional (WITA, UTC+8). */
 function isOpenNow() {
@@ -97,85 +92,6 @@ export default function Kontak() {
           </div>
         </Section>
       </div>
-
-      <ContactForm />
     </Page>
-  );
-}
-
-const EMPTY = { name: '', email: '', phone: '', message: '' };
-
-/** Formulir pesan – tersimpan di tabel kontak dan dibaca admin di "Pesan Masuk". */
-function ContactForm() {
-  const toast = useToast();
-  const [form, setForm] = useState(EMPTY);
-  const [errors, setErrors] = useState({});
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
-  const set = (k, v) => {
-    setForm((f) => ({ ...f, [k]: v }));
-    if (errors[k]) setErrors((e) => ({ ...e, [k]: undefined }));
-  };
-
-  const submit = async (e) => {
-    e.preventDefault();
-    const errs = {};
-    if (!form.name.trim()) errs.name = 'Isi nama kamu';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errs.email = 'Email perlu ada tanda @';
-    if (form.phone.trim() && !isValidPhone(form.phone)) errs.phone = 'Cek lagi nomor WhatsApp-mu';
-    if (form.message.trim().length < 10) errs.message = 'Pesan minimal 10 huruf';
-    setErrors(errs);
-    if (Object.keys(errs).length) return;
-    setSending(true);
-    try {
-      await contactApi.send(form);
-      setForm(EMPTY);
-      setSent(true);
-    } catch (err) {
-      setErrors(err.errors || {});
-      toast.error(err.message);
-    } finally {
-      setSending(false);
-    }
-  };
-
-  return (
-    <Section>
-      <SectionHead title="Kirim pesan" subtitle="Tanya, pesan untuk acara, atau ajak kerja sama." />
-      <div className={cn(card, 'p-3.5 lg:p-6')}>
-        {sent ? (
-          <div className="flex flex-col items-center gap-2 py-6 text-center">
-            <FiCheckCircle className="text-3xl text-success" aria-hidden />
-            <strong className="text-sm">Pesan terkirim!</strong>
-            <p className="text-xs text-muted">Kami akan balas lewat email atau WhatsApp.</p>
-            <button type="button" className={btn('soft', 'sm', 'mt-1')} onClick={() => setSent(false)}>
-              Kirim pesan lain
-            </button>
-          </div>
-        ) : (
-          <form onSubmit={submit} noValidate className="grid gap-x-4 lg:grid-cols-3">
-            <Field label="Nama" error={errors.name} htmlFor="ct-name">
-              <input className={inputCls} id="ct-name" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Nama kamu" maxLength={100} />
-            </Field>
-            <Field label="Email" error={errors.email} htmlFor="ct-email">
-              <input className={inputCls} id="ct-email" type="email" value={form.email} onChange={(e) => set('email', e.target.value)} placeholder="nama@email.com" maxLength={100} />
-            </Field>
-            <Field label="WhatsApp" hint="Opsional" error={errors.phone} htmlFor="ct-phone">
-              <input className={inputCls} id="ct-phone" type="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="0812…" />
-            </Field>
-            <div className="lg:col-span-3">
-              <Field label="Pesan" error={errors.message} htmlFor="ct-message">
-                <textarea className={inputCls} id="ct-message" rows={4} value={form.message} onChange={(e) => set('message', e.target.value)} placeholder="Tulis pesanmu…" maxLength={2000} />
-              </Field>
-            </div>
-            <div className="lg:col-span-3 lg:flex lg:justify-end">
-              <button type="submit" className={btn('dark', 'lg', 'w-full lg:w-auto lg:min-w-44')} disabled={sending}>
-                <FiSend /> {sending ? 'Mengirim…' : 'Kirim pesan'}
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-    </Section>
   );
 }

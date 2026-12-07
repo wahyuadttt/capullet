@@ -1,6 +1,6 @@
 /**
  * Use case: Kelola Konten – info yang tampil di halaman publik:
- *  - pengaturan_toko (key/value): nomor WhatsApp checkout, alamat, jam buka, media sosial, dll.
+ *  - pengaturan_toko (satu baris, id_pengaturan = 1): nomor WhatsApp checkout, alamat, jam buka, media sosial, dll.
  *  - faq: pertanyaan yang sering diajukan
  *  - tentang_kami: section halaman Tentang Kami
  */
@@ -9,8 +9,20 @@ const {
   ok, fail, assertValid, trim, toBool, toNumber, isValidPhone, normalizePhone, toIso, imageUrl, resolveImage, removeUpload,
 } = require('../config/helpers');
 
-const TEXT_KEYS = ['whatsapp', 'phone_display', 'instagram', 'email', 'address', 'maps_name', 'maps_url', 'footer_description'];
-const JSON_KEYS = ['hours'];
+// key API → panjang maksimal kolom di tabel pengaturan_toko (nama kolom = nama key)
+const TEXT_KEYS = {
+  whatsapp: 20,
+  phone_display: 30,
+  instagram: 100,
+  email: 100,
+  address: 500,
+  maps_name: 200,
+  maps_url: 500,
+  footer_description: 500,
+  status: 20,
+};
+const HOURS_MAX = 1000;
+const SETTING_KEYS = [...Object.keys(TEXT_KEYS), 'hours'];
 
 const mapFaq = (r) => ({
   id: r.id_faq,
@@ -29,8 +41,9 @@ const mapSection = (r) => ({
 });
 
 const readSettings = async () => {
-  const rows = await query('SELECT kunci, nilai FROM pengaturan_toko ORDER BY kunci');
-  return Object.fromEntries(rows.map((r) => [r.kunci, r.nilai ?? '']));
+  const [row] = await query('SELECT * FROM pengaturan_toko WHERE id_pengaturan = 1');
+  if (!row) return {};
+  return Object.fromEntries(SETTING_KEYS.map((key) => [key, row[key] ?? '']));
 };
 
 // GET /api/content  (publik) – pengaturan toko + FAQ aktif + section Tentang Kami aktif
@@ -48,32 +61,41 @@ exports.update = async (req, res) => {
   const b = req.body || {};
   const errors = {};
   const updates = {};
-  TEXT_KEYS.forEach((key) => {
+  Object.entries(TEXT_KEYS).forEach(([key, max]) => {
     if (b[key] === undefined) return;
     const value = String(b[key] ?? '').trim();
-    if (value.length > 2000) errors[key] = 'Teks terlalu panjang (maks. 2000 karakter)';
+    if (value.length > max) errors[key] = `Maksimal ${max} karakter`;
     updates[key] = value;
   });
-  JSON_KEYS.forEach((key) => {
-    if (b[key] === undefined) return;
+  if (b.hours !== undefined) {
     try {
-      const parsed = typeof b[key] === 'string' ? JSON.parse(b[key]) : b[key];
+      const parsed = typeof b.hours === 'string' ? JSON.parse(b.hours) : b.hours;
       if (!Array.isArray(parsed)) throw new Error('bukan array');
-      updates[key] = JSON.stringify(parsed);
+      updates.hours = JSON.stringify(parsed);
+      if (updates.hours.length > HOURS_MAX) errors.hours = 'Jadwal terlalu panjang. Kurangi jumlah baris.';
     } catch {
-      errors[key] = 'Format data tidak valid';
+      errors.hours = 'Format data tidak valid';
     }
-  });
+  }
   if (updates.whatsapp !== undefined) {
     if (!isValidPhone(updates.whatsapp)) errors.whatsapp = 'Nomor WhatsApp tidak valid';
     else updates.whatsapp = normalizePhone(updates.whatsapp);
   }
   if (updates.address !== undefined && !updates.address) errors.address = 'Alamat wajib diisi';
+  if (updates.status !== undefined && !['buka', 'tutup'].includes(updates.status)) errors.status = 'Status toko harus buka atau tutup';
   if (updates.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(updates.email)) errors.email = 'Email tidak valid';
   assertValid(errors, 'Periksa kembali isian konten');
 
-  for (const [key, value] of Object.entries(updates)) {
-    await query('REPLACE INTO pengaturan_toko (kunci, nilai) VALUES (?, ?)', [key, value]);
+  const keys = Object.keys(updates); // nama key sudah pasti dari daftar di atas, aman dipakai sebagai nama kolom
+  if (keys.length) {
+    const values = keys.map((k) => (updates[k] === '' && k !== 'whatsapp' ? null : updates[k]));
+    const [exists] = await query('SELECT id_pengaturan FROM pengaturan_toko WHERE id_pengaturan = 1');
+    if (exists) {
+      await query(`UPDATE pengaturan_toko SET ${keys.map((k) => `${k} = ?`).join(', ')} WHERE id_pengaturan = 1`, values);
+    } else {
+      if (!updates.whatsapp) assertValid({ whatsapp: 'Nomor WhatsApp wajib diisi' }, 'Periksa kembali isian konten');
+      await query(`INSERT INTO pengaturan_toko (id_pengaturan, ${keys.join(', ')}) VALUES (1, ${keys.map(() => '?').join(', ')})`, values);
+    }
   }
   ok(res, await readSettings(), 'Pengaturan toko diperbarui');
 };
@@ -83,7 +105,9 @@ const readFaq = (b = {}) => {
   const errors = {};
   const d = { question: trim(b.question), answer: trim(b.answer), order: Math.round(toNumber(b.order)) || 0, isActive: toBool(b.isActive, true) };
   if (d.question.length < 5) errors.question = 'Pertanyaan minimal 5 karakter';
+  else if (d.question.length > 300) errors.question = 'Pertanyaan maksimal 300 karakter';
   if (d.answer.length < 5) errors.answer = 'Jawaban minimal 5 karakter';
+  else if (d.answer.length > 1000) errors.answer = 'Jawaban maksimal 1000 karakter';
   assertValid(errors, 'Data FAQ belum valid');
   return d;
 };
@@ -122,6 +146,7 @@ const readSection = (b = {}) => {
   const d = { title: trim(b.title), content: trim(b.content), order: Math.round(toNumber(b.order)) || 0, isActive: toBool(b.isActive, true) };
   if (d.title.length > 200) errors.title = 'Maksimal 200 karakter';
   if (d.content.length < 5) errors.content = 'Isi minimal 5 karakter';
+  else if (d.content.length > 5000) errors.content = 'Isi maksimal 5000 karakter';
   assertValid(errors, 'Data section belum valid');
   return d;
 };
